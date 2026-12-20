@@ -99,8 +99,28 @@ async function start() {
     el.status.textContent = "Loading pose model (first run downloads about 6 MB)...";
     const lm = await getLandmarker();
     stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 960 }, frameRate: { ideal: 30 } }, audio: false });
-    el.live.srcObject = stream; await el.live.play();
-    const vw = el.live.videoWidth, vh = el.live.videoHeight;
+    el.live.srcObject = stream;
+await el.live.play();
+
+// Display camera during calibration
+el.stage.hidden = false;
+
+el.status.textContent = "Loading your calibration profile...";
+
+let calibration = loadCalibration();
+
+if (!calibration) {
+  calibration = await runCalibration(
+    el.live,
+    lm,
+    el.status
+  );
+}
+
+el.status.textContent = "Calibration complete. Starting session...";
+
+const vw = el.live.videoWidth;
+const vh = el.live.videoHeight;
     const sc = Object.assign(document.createElement("canvas"), { width: 640, height: Math.round(640 * vh / vw) }).getContext("2d");
     const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"].find((m) => MediaRecorder.isTypeSupported(m));
     const chunks = [], rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1_200_000 });
@@ -108,8 +128,28 @@ async function start() {
     // A worker timer keeps ticking when this tab is in the background (page timers get throttled).
     const worker = new Worker(URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${1000 / HZ})`], { type: "text/javascript" })));
     ext.blocked = false; ext.rule = null;
-    sess = { lm, stream, rec, chunks, mime, sc, worker, recs: [], stills: [], by: {}, belief: [.5, .5], busy: false, n: 0, lastT: 0, nextLapse: 0,
-      t0: performance.now(), ic: "ImageCapture" in window ? new ImageCapture(stream.getVideoTracks()[0]) : null };
+    sess = {
+  lm,
+  calibration,
+  stream,
+  rec,
+  chunks,
+  mime,
+  sc,
+  worker,
+  recs: [],
+  stills: [],
+  by: {},
+  belief: [.5, .5],
+  busy: false,
+  n: 0,
+  lastT: 0,
+  nextLapse: 0,
+  t0: performance.now(),
+  ic: "ImageCapture" in window
+    ? new ImageCapture(stream.getVideoTracks()[0])
+    : null
+};
     worker.onmessage = async () => {
       const S = sess; if (!S || S.busy) return;
       S.busy = true;
@@ -129,14 +169,29 @@ async function sample(S, t) {
   const onBlocked = ext.blocked;
   let src = el.live, bmp = null;
   if (S.ic) { try { bmp = await S.ic.grabFrame(); src = bmp; } catch {} }   // works even if the tab is in the background
-  let raw = CFG.ABSENT;                                                      // no person in view counts as idle
-  if (!onBlocked) {                                                          // blocked site: idle, no need to look at the camera
-    const lms = S.lm.detectForVideo(src, Math.round(t * 1000)).landmarks[0];
-    if (lms) {
-      const p = 1 / (1 + Math.exp(STEEP * (Math.abs(headAngle(lms[0], lms[11], lms[12])) - ANGLE_LIMIT)));
-      raw = Math.min(1 - 1e-6, Math.max(1e-6, p));
+  let raw = CFG.ABSENT;
+
+if (!onBlocked) {
+  // Use a monotonic timestamp shared with calibration.
+  const result = S.lm.detectForVideo(
+    src,
+    Math.round(performance.now())
+  );
+
+  const lms = result.landmarks?.[0] || null;
+
+  if (lms) {
+    const score = scoreAgainstCalibration(
+      lms,
+      S.calibration
+    );
+
+    if (score !== null) {
+      // Neutral-to-positive behavioral evidence.
+      raw = 0.08 + 0.84 * score;
     }
-  } else raw = CFG.ABSENT;
+  }
+}
   const dt = Math.max(0.001, t - S.lastT); S.lastT = t;
   S.belief = step(S.belief, raw, dt);
   const r = { t, dt, raw, smooth: S.belief[0], blocked: onBlocked }; S.recs.push(r);
@@ -235,3 +290,58 @@ document.querySelectorAll("[data-add]").forEach((b) => b.addEventListener("click
   el.blocklist.dispatchEvent(new Event("input"));
 }));
 showEx();
+// Recalibrate personal study behavior
+el.recalibrate.addEventListener("click", async () => {
+  if (sess) {
+    el.status.textContent =
+      "End your current session before recalibrating.";
+    return;
+  }
+
+  let stream;
+
+  try {
+    el.recalibrate.disabled = true;
+    el.start.disabled = true;
+
+    el.status.textContent =
+      "Preparing camera for calibration...";
+
+    const lm = await getLandmarker();
+
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        width: { ideal: 960 },
+        frameRate: { ideal: 30 }
+      },
+      audio: false
+    });
+
+    el.live.srcObject = stream;
+    el.stage.hidden = false;
+
+    await el.live.play();
+
+    await runCalibration(
+      el.live,
+      lm,
+      el.status
+    );
+
+    el.status.textContent =
+      "Your new calibration profile has been saved.";
+
+  } catch (error) {
+    el.status.textContent =
+      "Calibration failed: " + error.message;
+
+  } finally {
+    stream?.getTracks().forEach(track => track.stop());
+
+    el.live.srcObject = null;
+    el.stage.hidden = true;
+
+    el.recalibrate.disabled = false;
+    el.start.disabled = false;
+  }
+});
