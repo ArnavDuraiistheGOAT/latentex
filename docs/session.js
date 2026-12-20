@@ -1,5 +1,10 @@
-import { CFG, headAngle } from "./math.js";
+import { CFG } from "./math.js";
 
+import {
+  loadCalibration,
+  runCalibration,
+  scoreAgainstCalibration
+} from "./calibration.js";
 const TASKS = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20";
 const MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
 const HZ = 10, DT = 1 / HZ, LAPSE_EVERY = 3, LAPSE_FPS = 12, MIN_RUN = 5, MAX_CLIP = 30, MAX_CLIPS = 8;
