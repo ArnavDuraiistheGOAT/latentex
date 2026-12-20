@@ -10,8 +10,13 @@ const MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/p
 const HZ = 10, DT = 1 / HZ, LAPSE_EVERY = 3, LAPSE_FPS = 12, MIN_RUN = 5, MAX_CLIP = 30, MAX_CLIPS = 8;
 // Focused by default. Beyond ANGLE_LIMIT radians (about 29 degrees) off vertical, the head counts as turned away.
 const ANGLE_LIMIT = 0.5, STEEP = 8;
-const el = Object.fromEntries(["start", "stop", "status", "stage", "live", "clock", "badge", "livechart", "report", "pct", "stats", "chart", "clips", "lapse", "lapselabel", "replay", "again", "blocklist", "exstatus"].map((i) => [i, document.getElementById(i)]));
-const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+const el = Object.fromEntries([
+  "start", "stop", "status", "stage", "live",
+  "clock", "badge", "livechart", "report",
+  "pct", "stats", "chart", "clips", "lapse",
+  "lapselabel", "replay", "again",
+  "blocklist", "exstatus", "recalibrate"
+].map((i) => [i, document.getElementById(i)]));const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 let landmarker, sess = null, urls = [], lapseRun = 0;
 
 // ---- Block list + extension link -------------------------------------------------------
