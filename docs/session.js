@@ -1,3 +1,4 @@
+
 import { CFG } from "./math.js";
 
 import {
@@ -5,311 +6,240 @@ import {
   runCalibration,
   scoreAgainstCalibration
 } from "./calibration.js";
-const TASKS = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20";
-const MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
-const HZ = 10, DT = 1 / HZ, LAPSE_EVERY = 3, LAPSE_FPS = 12, MIN_RUN = 5, MAX_CLIP = 30, MAX_CLIPS = 8;
-// Focused by default. Beyond ANGLE_LIMIT radians (about 29 degrees) off vertical, the head counts as turned away.
-const ANGLE_LIMIT = 0.5, STEEP = 8;
-const el = Object.fromEntries([
-  "start", "stop", "status", "stage", "live",
-  "clock", "badge", "livechart", "report",
-  "pct", "stats", "chart", "clips", "lapse",
-  "lapselabel", "replay", "again",
-  "blocklist", "exstatus", "recalibrate"
-].map((i) => [i, document.getElementById(i)]));const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-let landmarker, sess = null, urls = [], lapseRun = 0;
 
-// ---- Block list + extension link -------------------------------------------------------
-try { el.blocklist.value = localStorage.getItem("latent-blocklist") || ""; } catch {}
-const parseList = () => el.blocklist.value.split("\n").map((l) => l.trim().toLowerCase()).filter(Boolean);
-let blocked = parseList(), ext = { connected: false, blocked: false, rule: null };
-const post = (type, extra = {}) => window.postMessage({ target: "latent-ext", type, ...extra }, location.origin);
-function showEx() {
-  el.exstatus.textContent = ext.connected
-    ? "Site tracking: connected. The extension checks pages against your list on your device and only tells this page whether you're on a blocked one."
-    : blocked.length ? "Site tracking: extension not detected, so the block list is ignored. See extension/README.md to install it." : "";
-}
-el.blocklist.addEventListener("input", () => {
-  blocked = parseList(); try { localStorage.setItem("latent-blocklist", el.blocklist.value); } catch {} showEx();
-  if (sess) post("rules", { rules: blocked });
-});
-window.addEventListener("message", (e) => {
-  const m = e.data; if (e.source !== window || !m || m.source !== "latent-ext") return;
-  if (m.type === "ready") ext.connected = true;
-  else if (m.type === "site") { ext.connected = true; ext.blocked = m.blocked; ext.rule = m.rule; }
-  showEx();
-});
-post("ping"); setTimeout(() => post("ping"), 700);
+// --------------------------------------------------
+// CONFIGURATION
+// --------------------------------------------------
 
-// ---- Smoothing: the per-second HMM matrix rescaled to any step length dt ------------------
-const A = CFG.T[0][1], B = CFG.T[1][0], LAM = 1 - A - B, PI = [B / (A + B), A / (A + B)];
-function step(b, raw, dt) {
-  const l = Math.pow(LAM, dt);
-  const p0 = b[0] * (PI[0] + l * PI[1]) + b[1] * (PI[0] - l * PI[0]);
-  const p1 = b[0] * (PI[1] - l * PI[1]) + b[1] * (PI[1] + l * PI[0]);
-  const q0 = p0 * Math.pow(raw, dt), q1 = p1 * Math.pow(1 - raw, dt), s = q0 + q1;
-  return [q0 / s, q1 / s];
-}
+const TASKS =
+  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20";
 
-async function getLandmarker() {
-  if (landmarker) return landmarker;
-  const { PoseLandmarker, FilesetResolver } = await import(`${TASKS}/+esm`);
-  const fileset = await FilesetResolver.forVisionTasks(`${TASKS}/wasm`);
-  const make = (delegate) => PoseLandmarker.createFromOptions(fileset, {
-    baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: "VIDEO", numPoses: 1 });
-  try { landmarker = await make("GPU"); } catch { landmarker = await make("CPU"); }
-  return landmarker;
-}
+const MODEL =
+  "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
 
-function drawChart(c, recs, t0, t1) {
-  const x = c.getContext("2d"), w = c.width, h = c.height, L = 40, P = 12, bh = h - 2 * P - 16, span = Math.max(1, t1 - t0);
-  const css = getComputedStyle(document.documentElement), muted = css.getPropertyValue("--muted").trim(), line = css.getPropertyValue("--line").trim();
-  const X = (t) => L + ((t - t0) / span) * (w - L - P), Y = (p) => P + (1 - p) * bh;
-  const vis = recs.filter((r) => r.t >= t0), k = Math.max(1, Math.floor(vis.length / w));
-  x.clearRect(0, 0, w, h); x.setLineDash([]);
-  x.fillStyle = "rgba(192,57,43,.16)";
-  let s = null;
-  vis.forEach((r, i) => {
-    const bad = r.smooth < CFG.THRESH;
-    if (bad && s === null) s = r.t;
-    if ((!bad || i === vis.length - 1) && s !== null) { x.fillRect(X(s), P, Math.max(1, X(r.t) - X(s)), bh); s = null; }
-  });
-  x.strokeStyle = line; x.lineWidth = 1; x.strokeRect(L, P, w - L - P, bh);
-  x.beginPath(); x.moveTo(L, Y(.5)); x.lineTo(w - P, Y(.5)); x.stroke();
-  const poly = (key, color, dash, lw) => {
-    x.beginPath(); x.setLineDash(dash); x.strokeStyle = color; x.lineWidth = lw;
-    vis.forEach((r, i) => { if (i % k === 0) (i ? x.lineTo : x.moveTo).call(x, X(r.t), Y(r[key])); }); x.stroke();
-  };
-  poly("raw", "#8a96a2", [6, 4], 1.5); poly("smooth", "#2e9e4f", [], 3);
-  x.setLineDash([]); x.fillStyle = muted; x.font = "14px system-ui";
-  x.fillText("100%", 2, P + 10); x.fillText("0%", 12, P + bh); x.fillText(fmt(t0), L, h - 2); x.fillText(fmt(t1), w - 48, h - 2);
-}
+const HZ = 10;
+const LAPSE_EVERY = 3;
+const LAPSE_FPS = 12;
 
-function clearReport() {
-  lapseRun++; urls.forEach(URL.revokeObjectURL); urls = [];
-  el.report.hidden = true; el.clips.replaceChildren(); el.status.textContent = "";
-}
+const MIN_RUN = 5;
+const MAX_CLIP = 30;
+const MAX_CLIPS = 8;
 
-async function start() {
-  if (sess) return;
-  el.start.disabled = true; clearReport(); blocked = parseList(); showEx();
-  let stream;
-  try {
-    if (typeof MediaRecorder === "undefined") throw Object.assign(new Error("This browser can't record video."), { name: "Unsupported" });
-    el.status.textContent = "Loading pose model (first run downloads about 6 MB)...";
-    const lm = await getLandmarker();
-    stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 960 }, frameRate: { ideal: 30 } }, audio: false });
-    el.live.srcObject = stream;
-await el.live.play();
+const fmt = (t) =>
+  `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
-// Display camera during calibration
-el.stage.hidden = false;
+// --------------------------------------------------
+// DOM ELEMENTS
+// --------------------------------------------------
 
-el.status.textContent = "Loading your calibration profile...";
+const el = Object.fromEntries(
+  [
+    "start",
+    "stop",
+    "status",
+    "stage",
+    "live",
+    "clock",
+    "badge",
+    "livechart",
+    "report",
+    "pct",
+    "stats",
+    "chart",
+    "clips",
+    "lapse",
+    "lapselabel",
+    "replay",
+    "again",
+    "blocklist",
+    "exstatus",
+    "recalibrate",
+    "calibration-help"
+  ].map((id) => [id, document.getElementById(id)])
+);
 
-let calibration = loadCalibration();
+let landmarker = null;
+let sess = null;
+let urls = [];
+let lapseRun = 0;
 
-if (!calibration) {
-  calibration = await runCalibration(
-    el.live,
-    lm,
-    el.status
-  );
-}
+// --------------------------------------------------
+// BLOCKED WEBSITES
+// --------------------------------------------------
 
-el.status.textContent = "Calibration complete. Starting session...";
+try {
+  el.blocklist.value =
+    localStorage.getItem("latent-blocklist") || "";
+} catch {}
 
-const vw = el.live.videoWidth;
-const vh = el.live.videoHeight;
-    const sc = Object.assign(document.createElement("canvas"), { width: 640, height: Math.round(640 * vh / vw) }).getContext("2d");
-    const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"].find((m) => MediaRecorder.isTypeSupported(m));
-    const chunks = [], rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1_200_000 });
-    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-    // A worker timer keeps ticking when this tab is in the background (page timers get throttled).
-    const worker = new Worker(URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${1000 / HZ})`], { type: "text/javascript" })));
-    ext.blocked = false; ext.rule = null;
-    sess = {
-  lm,
-  calibration,
-  stream,
-  rec,
-  chunks,
-  mime,
-  sc,
-  worker,
-  recs: [],
-  stills: [],
-  by: {},
-  belief: [.5, .5],
-  busy: false,
-  n: 0,
-  lastT: 0,
-  nextLapse: 0,
-  t0: performance.now(),
-  ic: "ImageCapture" in window
-    ? new ImageCapture(stream.getVideoTracks()[0])
-    : null
+const parseList = () =>
+  el.blocklist.value
+    .split("\n")
+    .map((line) => line.trim().toLowerCase())
+    .filter(Boolean);
+
+let blocked = parseList();
+
+let ext = {
+  connected: false,
+  blocked: false,
+  rule: null
 };
-    worker.onmessage = async () => {
-      const S = sess; if (!S || S.busy) return;
-      S.busy = true;
-      try { await sample(S, (performance.now() - S.t0) / 1000); } finally { S.busy = false; }
-    };
-    rec.start(2000); post("subscribe", { rules: blocked });
-    el.stage.hidden = false; el.livechart.hidden = false; el.stop.hidden = false; el.status.textContent = "Session running. Nothing is uploaded.";
-  } catch (e) {
-    stream?.getTracks().forEach((t) => t.stop());
-    el.status.textContent = e.name === "NotAllowedError" ? "Camera access was blocked. Allow it in your browser's address bar and try again."
-      : e.name === "NotFoundError" ? "No camera found." : `Something went wrong: ${e.message}`;
-    el.start.disabled = false;
-  }
-}
 
-async function sample(S, t) {
-  const onBlocked = ext.blocked;
-  let src = el.live, bmp = null;
-  if (S.ic) { try { bmp = await S.ic.grabFrame(); src = bmp; } catch {} }   // works even if the tab is in the background
-  let raw = CFG.ABSENT;
-
-if (!onBlocked) {
-  // Use a monotonic timestamp shared with calibration.
-  const result = S.lm.detectForVideo(
-    src,
-    Math.round(performance.now())
+const post = (type, extra = {}) => {
+  window.postMessage(
+    {
+      target: "latent-ext",
+      type,
+      ...extra
+    },
+    location.origin
   );
+};
 
-  const lms = result.landmarks?.[0] || null;
+function showEx() {
+  if (!el.exstatus) return;
 
-  if (lms) {
-    const score = scoreAgainstCalibration(
-      lms,
-      S.calibration
+  el.exstatus.textContent = ext.connected
+    ? "Site tracking connected. Your extension checks blocked pages locally."
+    : blocked.length
+      ? "Site tracking extension not detected. The block list is currently inactive."
+      : "";
+}
+
+el.blocklist.addEventListener("input", () => {
+  blocked = parseList();
+
+  try {
+    localStorage.setItem(
+      "latent-blocklist",
+      el.blocklist.value
     );
+  } catch {}
 
-    if (score !== null) {
-      // Neutral-to-positive behavioral evidence.
-      raw = 0.08 + 0.84 * score;
-    }
-  }
-}
-  const dt = Math.max(0.001, t - S.lastT); S.lastT = t;
-  S.belief = step(S.belief, raw, dt);
-  const r = { t, dt, raw, smooth: S.belief[0], blocked: onBlocked }; S.recs.push(r);
-  if (onBlocked) { const key = ext.rule || "blocked page"; S.by[key] = (S.by[key] || 0) + dt; }   // only blocked rules are ever kept
-  const ok = r.smooth >= CFG.THRESH;
-  el.badge.textContent = ok ? "FOCUS" : onBlocked ? "BLOCKED SITE" : "IDLE"; el.badge.classList.toggle("on", ok); el.clock.textContent = fmt(t);
-  if (++S.n % 5 === 0) drawChart(el.livechart, S.recs, Math.max(0, t - 60), Math.max(60, t));
-  if (t >= S.nextLapse) {
-    S.nextLapse += LAPSE_EVERY; S.sc.drawImage(src, 0, 0, S.sc.canvas.width, S.sc.canvas.height);
-    S.sc.canvas.toBlob((b) => b && S.stills.push({ t, b }), "image/jpeg", 0.8);
-  }
-  bmp?.close();
-}
+  showEx();
 
-async function stop() {
-  const S = sess; if (!S) return;
-  sess = null; S.worker.terminate(); post("unsubscribe");
-  el.stop.hidden = true; el.status.textContent = "Wrapping up...";
-  while (S.busy) await new Promise((r) => setTimeout(r, 20));
-  const stopped = new Promise((res) => (S.rec.onstop = res)); S.rec.stop(); await stopped;
-  S.stream.getTracks().forEach((t) => t.stop()); el.live.srcObject = null;
-  el.stage.hidden = true; el.livechart.hidden = true; el.start.disabled = false;
-  if (S.recs.length < 30) { el.status.textContent = "That session was too short to analyze. Try at least ten seconds."; return; }
-  const url = URL.createObjectURL(new Blob(S.chunks, { type: S.mime.split(";")[0] })); urls.push(url);
-  el.status.textContent = ""; report(S, url);
-}
-
-function episodes(recs, total) {
-  const runs = []; let s = null;
-  for (const r of recs) {
-    const bad = r.smooth < CFG.THRESH;
-    if (bad && s === null) s = r.t - r.dt;
-    if (!bad && s !== null) { runs.push([s, r.t - r.dt]); s = null; }
-  }
-  if (s !== null) runs.push([s, total]);
-  const merged = [];
-  for (const r of runs) { const l = merged[merged.length - 1]; if (l && r[0] - l[1] < 3) l[1] = r[1]; else merged.push([...r]); }
-  return merged.filter((r) => r[1] - r[0] >= MIN_RUN);
-}
-
-function addClip(url, a, b) {
-  const fig = document.createElement("figure"), v = document.createElement("video");
-  v.controls = true; v.playsInline = true; v.preload = "metadata"; v.src = url;
-  v.addEventListener("loadedmetadata", () => {     // MediaRecorder files often report an infinite duration until forced to seek
-    if (v.duration === Infinity) { v.currentTime = 1e101; v.addEventListener("timeupdate", () => (v.currentTime = a), { once: true }); }
-    else v.currentTime = a;
-  }, { once: true });
-  v.addEventListener("timeupdate", () => { if (v.currentTime >= b) { v.pause(); v.currentTime = a; } });
-  const cap = document.createElement("figcaption"); cap.textContent = `${fmt(a)} to ${fmt(b)} (${Math.round(b - a)} s)`;
-  fig.append(v, cap); el.clips.append(fig);
-}
-
-function report(S, url) {
-  const recs = S.recs, sum = (f) => recs.reduce((a, r) => a + (f(r) ? r.dt : 0), 0);
-  const total = sum(() => true), focused = sum((r) => r.smooth >= CFG.THRESH), onBlocked = sum((r) => r.blocked);
-  el.pct.textContent = `${Math.round(100 * focused / total)}%`;
-  const sites = Object.entries(S.by).sort((p, q) => q[1] - p[1]).map(([h, s]) => `${h} ${fmt(s)}`).join(", ");
-  el.stats.innerHTML = `<div><strong>${fmt(total)}</strong><br><span class="muted">session length</span></div>` +
-    `<div><strong>${fmt(focused)}</strong><br><span class="muted">focused</span></div>` +
-    (onBlocked ? `<div><strong>${fmt(onBlocked)}</strong><br><span class="muted">on blocked sites (${sites})</span></div>` : "");
-  el.report.hidden = false; drawChart(el.chart, recs, 0, total);
-
-  const all = episodes(recs, total).map(([s, e]) => [Math.max(0, s - 2), Math.min(total, e + 2, s + MAX_CLIP)]);
-  const top = all.map((c) => c).sort((p, q) => (q[1] - q[0]) - (p[1] - p[0])).slice(0, MAX_CLIPS).sort((p, q) => p[0] - q[0]);
-  if (!top.length) el.clips.textContent = "No stretch of 5 seconds or more was classified as unfocused.";
-  else {
-    if (all.length > top.length) el.clips.insertAdjacentHTML("beforebegin", `<p class="muted">Showing the ${top.length} longest of ${all.length} moments.</p>`);
-    top.forEach(([a, b]) => addClip(url, a, b));
-  }
-  const stills = S.stills.sort((p, q) => p.t - q.t);
-  if (stills.length) playLapse(stills, recs, total); else el.lapselabel.textContent = "Session too short for a time lapse.";
-  el.replay.onclick = () => playLapse(stills, recs, total);
-  el.report.scrollIntoView({ behavior: "smooth" });
-}
-
-async function playLapse(stills, recs, total) {
-  const run = ++lapseRun, c = el.lapse.getContext("2d"); let k = 0;
-  for (const { t, b } of stills) {
-    if (run !== lapseRun) return;
-    const bmp = await createImageBitmap(b);
-    if (el.lapse.width !== bmp.width) { el.lapse.width = bmp.width; el.lapse.height = bmp.height; }
-    c.drawImage(bmp, 0, 0); bmp.close();
-    while (k < recs.length - 1 && recs[k].t < t) k++;
-    c.fillStyle = recs[k].smooth >= CFG.THRESH ? "#2e9e4f" : "#c0392b"; c.fillRect(0, 0, el.lapse.width, 8);
-    el.lapselabel.textContent = `${fmt(t)} of ${fmt(total)}`;
-    await new Promise((r) => setTimeout(r, 1000 / LAPSE_FPS));
-  }
-}
-
-el.start.addEventListener("click", start);
-el.stop.addEventListener("click", stop);
-el.again.addEventListener("click", () => { clearReport(); window.scrollTo({ top: 0, behavior: "smooth" }); });
-document.querySelectorAll("[data-add]").forEach((b) => b.addEventListener("click", () => {
-  const have = new Set(parseList());
-  b.dataset.add.split("|").forEach((l) => { if (!have.has(l)) el.blocklist.value = (el.blocklist.value.trim() + "\n" + l).trim(); });
-  el.blocklist.dispatchEvent(new Event("input"));
-}));
-showEx();
-// Recalibrate personal study behavior
-el.recalibrate.addEventListener("click", async () => {
   if (sess) {
-    el.status.textContent =
-      "End your current session before recalibrating.";
+    post("rules", { rules: blocked });
+  }
+});
+
+window.addEventListener("message", (e) => {
+  const m = e.data;
+
+  if (
+    e.source !== window ||
+    !m ||
+    m.source !== "latent-ext"
+  ) {
     return;
   }
 
-  let stream;
+  if (m.type === "ready") {
+    ext.connected = true;
+  } else if (m.type === "site") {
+    ext.connected = true;
+    ext.blocked = Boolean(m.blocked);
+    ext.rule = m.rule;
+  }
+
+  showEx();
+});
+
+post("ping");
+setTimeout(() => post("ping"), 700);
+
+// --------------------------------------------------
+// HIDDEN MARKOV MODEL
+// --------------------------------------------------
+
+// The HMM uses the existing transition probabilities
+// from math.js.
+
+const A = CFG.T[0][1];
+const B = CFG.T[1][0];
+
+const LAM = 1 - A - B;
+
+const PI = [
+  B / (A + B),
+  A / (A + B)
+];
+
+// raw = probability-like evidence for focused behavior.
+//
+// 0.5 = neutral evidence.
+// CFG.ABSENT = existing negative evidence for a blocked site.
+
+function step(b, raw, dt) {
+  const l = Math.pow(LAM, dt);
+
+  const p0 =
+    b[0] * (PI[0] + l * PI[1]) +
+    b[1] * (PI[0] - l * PI[0]);
+
+  const p1 =
+    b[0] * (PI[1] - l * PI[1]) +
+    b[1] * (PI[1] + l * PI[0]);
+
+  const q0 = p0 * Math.pow(raw, dt);
+  const q1 = p1 * Math.pow(1 - raw, dt);
+
+  const total = q0 + q1;
+
+  if (!Number.isFinite(total) || total <= 0) {
+    return b;
+  }
+
+  return [
+    q0 / total,
+    q1 / total
+  ];
+}
+
+// --------------------------------------------------
+// MEDIAPIPE
+// --------------------------------------------------
+
+async function getLandmarker() {
+  if (landmarker) return landmarker;
+
+  const {
+    PoseLandmarker,
+    FilesetResolver
+  } = await import(`${TASKS}/+esm`);
+
+  const fileset =
+    await FilesetResolver.forVisionTasks(
+      `${TASKS}/wasm`
+    );
+
+  const make = (delegate) =>
+    PoseLandmarker.createFromOptions(fileset, {
+      baseOptions: {
+        modelAssetPath: MODEL,
+        delegate
+      },
+      runningMode: "VIDEO",
+      numPoses: 1
+    });
 
   try {
-    el.recalibrate.disabled = true;
-    el.start.disabled = true;
+    landmarker = await make("GPU");
+  } catch {
+    landmarker = await make("CPU");
+  }
 
-    el.status.textContent =
-      "Preparing camera for calibration...";
+  return landmarker;
+}
 
-    const lm = await getLandmarker();
+// --------------------------------------------------
+// CAMERA CALIBRATION
+// --------------------------------------------------
 
-    stream = await navigator.mediaDevices.getUserMedia({
+async function prepareCamera() {
+  const stream =
+    await navigator.mediaDevices.getUserMedia({
       video: {
         width: { ideal: 960 },
         frameRate: { ideal: 30 }
@@ -317,31 +247,1125 @@ el.recalibrate.addEventListener("click", async () => {
       audio: false
     });
 
-    el.live.srcObject = stream;
-    el.stage.hidden = false;
+  el.live.srcObject = stream;
+  el.stage.hidden = false;
 
-    await el.live.play();
+  await el.live.play();
 
-    await runCalibration(
-      el.live,
-      lm,
-      el.status
+  return stream;
+}
+
+async function calibrate(stream, lm) {
+  let profile = await runCalibration(
+    el.live,
+    lm,
+    el.status
+  );
+
+  if (!profile) {
+    throw new Error(
+      "Calibration did not return a valid profile."
+    );
+  }
+
+  return profile;
+}
+
+// --------------------------------------------------
+// CHART DRAWING
+// --------------------------------------------------
+
+function drawChart(canvas, recs, t0, t1) {
+  const ctx = canvas.getContext("2d");
+
+  const w = canvas.width;
+  const h = canvas.height;
+
+  const L = 40;
+  const P = 12;
+
+  const bh = h - 2 * P - 16;
+  const span = Math.max(1, t1 - t0);
+
+  const css =
+    getComputedStyle(document.documentElement);
+
+  const muted =
+    css.getPropertyValue("--muted").trim();
+
+  const line =
+    css.getPropertyValue("--line").trim();
+
+  const X = (t) =>
+    L + ((t - t0) / span) * (w - L - P);
+
+  const Y = (p) =>
+    P + (1 - p) * bh;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = "rgba(192,57,43,.16)";
+
+  // Mark changed-behavior periods only when
+  // an actual observation was available.
+
+  let runStart = null;
+
+  for (const r of recs) {
+    if (r.t < t0) continue;
+
+    const changed =
+      r.known &&
+      !r.blocked &&
+      r.smooth < CFG.THRESH;
+
+    if (changed && runStart === null) {
+      runStart = r.t - r.dt;
+    }
+
+    if (!changed && runStart !== null) {
+      ctx.fillRect(
+        X(runStart),
+        P,
+        Math.max(1, X(r.t) - X(runStart)),
+        bh
+      );
+
+      runStart = null;
+    }
+  }
+
+  if (runStart !== null) {
+    ctx.fillRect(
+      X(runStart),
+      P,
+      Math.max(1, X(t1) - X(runStart)),
+      bh
+    );
+  }
+
+  ctx.strokeStyle = line;
+  ctx.lineWidth = 1;
+
+  ctx.strokeRect(
+    L,
+    P,
+    w - L - P,
+    bh
+  );
+
+  ctx.beginPath();
+  ctx.moveTo(L, Y(0.5));
+  ctx.lineTo(w - P, Y(0.5));
+  ctx.stroke();
+
+  // Draw lines with gaps for unknown observations.
+
+  function drawSeries(key, color, dash, width) {
+    ctx.beginPath();
+    ctx.setLineDash(dash);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+
+    let drawing = false;
+
+    for (const r of recs) {
+      if (r.t < t0 || !r.known) {
+        drawing = false;
+        continue;
+      }
+
+      const x = X(r.t);
+      const y = Y(r[key]);
+
+      if (!drawing) {
+        ctx.moveTo(x, y);
+        drawing = true;
+      } else {
+        ctx.lineTo(x, y);
+      }
+    }
+
+    ctx.stroke();
+  }
+
+  drawSeries(
+    "raw",
+    "#8a96a2",
+    [6, 4],
+    1.5
+  );
+
+  drawSeries(
+    "smooth",
+    "#2e9e4f",
+    [],
+    3
+  );
+
+  ctx.setLineDash([]);
+  ctx.fillStyle = muted;
+  ctx.font = "14px system-ui";
+
+  ctx.fillText("100%", 2, P + 10);
+  ctx.fillText("0%", 12, P + bh);
+
+  ctx.fillText(fmt(t0), L, h - 2);
+  ctx.fillText(fmt(t1), w - 48, h - 2);
+}
+
+// --------------------------------------------------
+// REPORT CLEANUP
+// --------------------------------------------------
+
+function clearReport() {
+  lapseRun++;
+
+  urls.forEach(URL.revokeObjectURL);
+  urls = [];
+
+  el.report.hidden = true;
+  el.clips.replaceChildren();
+  el.stats.replaceChildren();
+
+  el.status.textContent = "";
+}
+
+// --------------------------------------------------
+// START SESSION
+// --------------------------------------------------
+
+async function start() {
+  if (sess) return;
+
+  el.start.disabled = true;
+  el.recalibrate.disabled = true;
+
+  clearReport();
+
+  blocked = parseList();
+  showEx();
+
+  let stream = null;
+
+  try {
+    if (typeof MediaRecorder === "undefined") {
+      throw new Error(
+        "This browser does not support MediaRecorder."
+      );
+    }
+
+    el.status.textContent =
+      "Loading computer vision model...";
+
+    const lm = await getLandmarker();
+
+    stream = await prepareCamera();
+
+    // Load the existing personalized profile.
+
+    el.status.textContent =
+      "Loading your calibration profile...";
+
+    let calibration = loadCalibration();
+
+    // First-time users must calibrate.
+
+    if (!calibration) {
+      if (el["calibration-help"]) {
+        el["calibration-help"].hidden = false;
+      }
+
+      calibration = await calibrate(stream, lm);
+    }
+
+    if (!calibration) {
+      throw new Error(
+        "A valid calibration profile could not be created."
+      );
+    }
+
+    if (el["calibration-help"]) {
+      el["calibration-help"].hidden = true;
+    }
+
+    el.status.textContent =
+      "Preparing your study session...";
+
+    const vw = el.live.videoWidth;
+    const vh = el.live.videoHeight;
+
+    if (!vw || !vh) {
+      throw new Error(
+        "The camera video is not ready."
+      );
+    }
+
+    const sc = Object.assign(
+      document.createElement("canvas"),
+      {
+        width: 640,
+        height: Math.round(640 * vh / vw)
+      }
+    ).getContext("2d");
+
+    const mime = [
+      "video/webm;codecs=vp9",
+      "video/webm;codecs=vp8",
+      "video/webm",
+      "video/mp4"
+    ].find((m) => MediaRecorder.isTypeSupported(m));
+
+    if (!mime) {
+      throw new Error(
+        "No supported video recording format was found."
+      );
+    }
+
+    const chunks = [];
+
+    const rec = new MediaRecorder(stream, {
+      mimeType: mime,
+      videoBitsPerSecond: 1200000
+    });
+
+    rec.ondataavailable = (e) => {
+      if (e.data.size) {
+        chunks.push(e.data);
+      }
+    };
+
+    // Worker timer helps sampling continue when
+    // ordinary page timers are throttled.
+
+    const workerCode =
+      `setInterval(() => postMessage(0), ${1000 / HZ})`;
+
+    const workerUrl = URL.createObjectURL(
+      new Blob([workerCode], {
+        type: "text/javascript"
+      })
     );
 
+    const worker = new Worker(workerUrl);
+    URL.revokeObjectURL(workerUrl);
+
+    ext.blocked = false;
+    ext.rule = null;
+
+    sess = {
+      lm,
+      calibration,
+      stream,
+      rec,
+      chunks,
+      mime,
+      sc,
+      worker,
+
+      recs: [],
+      stills: [],
+      by: {},
+
+      belief: [0.5, 0.5],
+
+      busy: false,
+      n: 0,
+      lastT: 0,
+      nextLapse: 0,
+
+      t0: performance.now(),
+
+      ic: "ImageCapture" in window
+        ? new ImageCapture(
+            stream.getVideoTracks()[0]
+          )
+        : null
+    };
+
+    worker.onmessage = async () => {
+      const S = sess;
+
+      if (!S || S.busy) return;
+
+      S.busy = true;
+
+      try {
+        await sample(
+          S,
+          (performance.now() - S.t0) / 1000
+        );
+      } catch (error) {
+        console.error("Sampling error:", error);
+        el.status.textContent =
+          "A camera sampling error occurred.";
+      } finally {
+        S.busy = false;
+      }
+    };
+
+    rec.start(2000);
+
+    post("subscribe", {
+      rules: blocked
+    });
+
+    el.stage.hidden = false;
+    el.livechart.hidden = false;
+    el.stop.hidden = false;
+
     el.status.textContent =
-      "Your new calibration profile has been saved.";
+      "Session running. Video is processed and recorded locally.";
 
   } catch (error) {
-    el.status.textContent =
-      "Calibration failed: " + error.message;
+    console.error(error);
 
-  } finally {
-    stream?.getTracks().forEach(track => track.stop());
+    stream?.getTracks().forEach(
+      (track) => track.stop()
+    );
 
     el.live.srcObject = null;
     el.stage.hidden = true;
 
-    el.recalibrate.disabled = false;
+    if (el["calibration-help"]) {
+      el["calibration-help"].hidden = true;
+    }
+
+    el.status.textContent =
+      error.name === "NotAllowedError"
+        ? "Camera access was blocked. Allow camera access and try again."
+        : error.name === "NotFoundError"
+          ? "No camera was found."
+          : `Something went wrong: ${error.message}`;
+
     el.start.disabled = false;
+    el.recalibrate.disabled = false;
   }
-});
+}
+
+// --------------------------------------------------
+// SAMPLE CAMERA AND CLASSIFY BEHAVIOR
+// --------------------------------------------------
+
+async function sample(S, t) {
+  const onBlocked = ext.blocked;
+
+  let src = el.live;
+  let bmp = null;
+
+  if (S.ic) {
+    try {
+      bmp = await S.ic.grabFrame();
+      src = bmp;
+    } catch {
+      // Fall back to the live video element.
+    }
+  }
+
+  // Unknown observations are neutral.
+  // They do not automatically mean distraction.
+
+  let raw = 0.5;
+  let observationKnown = false;
+
+  if (onBlocked) {
+    raw = CFG.ABSENT;
+    observationKnown = true;
+  } else {
+    const timestamp = Math.round(
+      performance.now()
+    );
+
+    const result = S.lm.detectForVideo(
+      src,
+      timestamp
+    );
+
+    const landmarks =
+      result.landmarks?.[0] || null;
+
+    const score = scoreAgainstCalibration(
+      landmarks,
+      S.calibration
+    );
+
+    if (
+      score !== null &&
+      Number.isFinite(score)
+    ) {
+      raw = Math.max(
+        0.001,
+        Math.min(0.999, 0.08 + 0.84 * score)
+      );
+
+      observationKnown = true;
+    }
+  }
+
+  const dt = Math.max(
+    0.001,
+    t - S.lastT
+  );
+
+  S.lastT = t;
+
+  // Unknown = neutral evidence.
+  // The HMM retains its previous belief.
+
+  S.belief = step(
+    S.belief,
+    raw,
+    dt
+  );
+
+  const r = {
+    t,
+    dt,
+    raw,
+    smooth: S.belief[0],
+    blocked: onBlocked,
+    known: observationKnown
+  };
+
+  S.recs.push(r);
+
+  // Only blocked-page rules are stored.
+
+  if (onBlocked) {
+    const key = ext.rule || "blocked page";
+
+    S.by[key] =
+      (S.by[key] || 0) + dt;
+  }
+
+  const ok =
+    observationKnown &&
+    !onBlocked &&
+    r.smooth >= CFG.THRESH;
+
+  // LIVE STATUS
+
+  if (!observationKnown) {
+    el.badge.textContent = "UNKNOWN";
+    el.badge.classList.remove("on");
+  } else if (onBlocked) {
+    el.badge.textContent = "BLOCKED SITE";
+    el.badge.classList.remove("on");
+  } else if (ok) {
+    el.badge.textContent = "FOCUS ESTIMATE";
+    el.badge.classList.add("on");
+  } else {
+    el.badge.textContent = "CHANGED BEHAVIOR";
+    el.badge.classList.remove("on");
+  }
+
+  el.clock.textContent = fmt(t);
+
+  if (++S.n % 5 === 0) {
+    drawChart(
+      el.livechart,
+      S.recs,
+      Math.max(0, t - 60),
+      Math.max(60, t)
+    );
+  }
+
+  // TIME LAPSE
+
+  if (t >= S.nextLapse) {
+    S.nextLapse += LAPSE_EVERY;
+
+    S.sc.drawImage(
+      src,
+      0,
+      0,
+      S.sc.canvas.width,
+      S.sc.canvas.height
+    );
+
+    S.sc.canvas.toBlob(
+      (blob) => {
+        if (blob && sess === S) {
+          S.stills.push({
+            t,
+            b: blob
+          });
+        }
+      },
+      "image/jpeg",
+      0.8
+    );
+  }
+
+  bmp?.close();
+}
+
+// --------------------------------------------------
+// END SESSION
+// --------------------------------------------------
+
+async function stop() {
+  const S = sess;
+
+  if (!S) return;
+
+  sess = null;
+
+  S.worker.terminate();
+
+  post("unsubscribe");
+
+  el.stop.hidden = true;
+  el.status.textContent = "Wrapping up...";
+
+  while (S.busy) {
+    await new Promise(
+      (resolve) => setTimeout(resolve, 20)
+    );
+  }
+
+  const stopped = new Promise(
+    (resolve) => {
+      S.rec.onstop = resolve;
+    }
+  );
+
+  S.rec.stop();
+
+  await stopped;
+
+  S.stream.getTracks().forEach(
+    (track) => track.stop()
+  );
+
+  el.live.srcObject = null;
+
+  el.stage.hidden = true;
+  el.livechart.hidden = true;
+
+  el.start.disabled = false;
+  el.recalibrate.disabled = false;
+
+  if (S.recs.length < 30) {
+    el.status.textContent =
+      "That session was too short to analyze. Try at least ten seconds.";
+
+    return;
+  }
+
+  const url = URL.createObjectURL(
+    new Blob(S.chunks, {
+      type: S.mime.split(";")[0]
+    })
+  );
+
+  urls.push(url);
+
+  el.status.textContent = "";
+
+  report(S, url);
+}
+
+// --------------------------------------------------
+// FIND CHANGED-BEHAVIOR EPISODES
+// --------------------------------------------------
+
+function episodes(recs, total) {
+  const runs = [];
+
+  let start = null;
+
+  for (const r of recs) {
+    const changed =
+      r.known &&
+      !r.blocked &&
+      r.smooth < CFG.THRESH;
+
+    if (changed && start === null) {
+      start = r.t - r.dt;
+    }
+
+    if (!changed && start !== null) {
+      runs.push([
+        start,
+        r.t - r.dt
+      ]);
+
+      start = null;
+    }
+  }
+
+  if (start !== null) {
+    runs.push([
+      start,
+      total
+    ]);
+  }
+
+  // Merge short gaps between observed episodes.
+
+  const merged = [];
+
+  for (const run of runs) {
+    const previous =
+      merged[merged.length - 1];
+
+    if (
+      previous &&
+      run[0] - previous[1] < 3
+    ) {
+      previous[1] = run[1];
+    } else {
+      merged.push([...run]);
+    }
+  }
+
+  return merged.filter(
+    ([a, b]) => b - a >= MIN_RUN
+  );
+}
+
+// --------------------------------------------------
+// VIDEO CLIPS
+// --------------------------------------------------
+
+function addClip(url, a, b) {
+  const fig = document.createElement("figure");
+
+  const video =
+    document.createElement("video");
+
+  video.controls = true;
+  video.playsInline = true;
+  video.preload = "metadata";
+  video.src = url;
+
+  video.addEventListener(
+    "loadedmetadata",
+    () => {
+      if (video.duration === Infinity) {
+        video.currentTime = 1e101;
+
+        video.addEventListener(
+          "timeupdate",
+          () => {
+            video.currentTime = a;
+          },
+          { once: true }
+        );
+      } else {
+        video.currentTime = a;
+      }
+    },
+    { once: true }
+  );
+
+  video.addEventListener(
+    "timeupdate",
+    () => {
+      if (video.currentTime >= b) {
+        video.pause();
+        video.currentTime = a;
+      }
+    }
+  );
+
+  const caption =
+    document.createElement("figcaption");
+
+  caption.textContent =
+    `${fmt(a)} to ${fmt(b)} (${Math.round(b - a)} s)`;
+
+  fig.append(video, caption);
+
+  el.clips.append(fig);
+}
+
+// --------------------------------------------------
+// SESSION REPORT
+// --------------------------------------------------
+
+function report(S, url) {
+  const recs = S.recs;
+
+  const sum = (predicate) =>
+    recs.reduce(
+      (total, r) =>
+        total + (predicate(r) ? r.dt : 0),
+      0
+    );
+
+  const total =
+    sum(() => true);
+
+  const knownTime =
+    sum((r) => r.known);
+
+  const unknownTime =
+    total - knownTime;
+
+  const focused =
+    sum(
+      (r) =>
+        r.known &&
+        !r.blocked &&
+        r.smooth >= CFG.THRESH
+    );
+
+  const blockedTime =
+    sum((r) => r.blocked);
+
+  const changedTime =
+    sum(
+      (r) =>
+        r.known &&
+        !r.blocked &&
+        r.smooth < CFG.THRESH
+    );
+
+  // Focus percentage uses classifiable time only.
+
+  const percentage =
+    knownTime > 0
+      ? Math.round(100 * focused / knownTime)
+      : 0;
+
+  el.pct.textContent =
+    knownTime > 0
+      ? `${percentage}%`
+      : "N/A";
+
+  // Safely construct report statistics.
+
+  el.stats.replaceChildren();
+
+  function addStat(value, label) {
+    const div = document.createElement("div");
+
+    const strong = document.createElement("strong");
+    strong.textContent = value;
+
+    const br = document.createElement("br");
+
+    const span = document.createElement("span");
+    span.className = "muted";
+    span.textContent = label;
+
+    div.append(strong, br, span);
+
+    el.stats.append(div);
+  }
+
+  addStat(fmt(total), "total session");
+
+  addStat(fmt(focused), "estimated focused");
+
+  addStat(fmt(changedTime), "changed behavior");
+
+  addStat(fmt(unknownTime), "unknown");
+
+  if (blockedTime > 0) {
+    addStat(fmt(blockedTime), "blocked websites");
+  }
+
+  // Blocked site breakdown.
+
+  const sites = Object.entries(S.by)
+    .sort((a, b) => b[1] - a[1]);
+
+  if (sites.length) {
+    const siteContainer =
+      document.createElement("div");
+
+    const heading =
+      document.createElement("strong");
+
+    heading.textContent =
+      "Blocked-site breakdown";
+
+    siteContainer.append(heading);
+
+    const list =
+      document.createElement("ul");
+
+    for (const [name, seconds] of sites) {
+      const item =
+        document.createElement("li");
+
+      item.textContent =
+        `${name}: ${fmt(seconds)}`;
+
+      list.append(item);
+    }
+
+    siteContainer.append(list);
+    el.stats.append(siteContainer);
+  }
+
+  el.report.hidden = false;
+
+  drawChart(
+    el.chart,
+    recs,
+    0,
+    total
+  );
+
+  // Find longer changed-behavior episodes.
+
+  const all = episodes(
+    recs,
+    total
+  ).map(([start, end]) => [
+    Math.max(0, start - 2),
+    Math.min(
+      total,
+      end + 2,
+      start + MAX_CLIP
+    )
+  ]);
+
+  const top = all
+    .sort(
+      (a, b) =>
+        (b[1] - b[0]) -
+        (a[1] - a[0])
+    )
+    .slice(0, MAX_CLIPS)
+    .sort((a, b) => a[0] - b[0]);
+
+  if (!top.length) {
+    el.clips.textContent =
+      "No continuous period of changed behavior lasting at least five seconds was detected.";
+  } else {
+    if (all.length > top.length) {
+      const note =
+        document.createElement("p");
+
+      note.className = "muted";
+
+      note.textContent =
+        `Showing the ${top.length} longest of ${all.length} moments.`;
+
+      el.clips.append(note);
+    }
+
+    top.forEach(
+      ([a, b]) => addClip(url, a, b)
+    );
+  }
+
+  // TIME LAPSE
+
+  const stills =
+    S.stills.sort(
+      (a, b) => a.t - b.t
+    );
+
+  if (stills.length) {
+    playLapse(stills, recs, total);
+  } else {
+    el.lapselabel.textContent =
+      "Session too short for a time lapse.";
+  }
+
+  el.replay.onclick = () =>
+    playLapse(stills, recs, total);
+
+  el.report.scrollIntoView({
+    behavior: "smooth"
+  });
+}
+
+// --------------------------------------------------
+// TIME LAPSE PLAYER
+// --------------------------------------------------
+
+async function playLapse(stills, recs, total) {
+  const run = ++lapseRun;
+
+  const ctx =
+    el.lapse.getContext("2d");
+
+  let k = 0;
+
+  for (const { t, b } of stills) {
+    if (run !== lapseRun) return;
+
+    const bmp = await createImageBitmap(b);
+
+    if (run !== lapseRun) {
+      bmp.close();
+      return;
+    }
+
+    if (el.lapse.width !== bmp.width) {
+      el.lapse.width = bmp.width;
+      el.lapse.height = bmp.height;
+    }
+
+    ctx.drawImage(bmp, 0, 0);
+
+    bmp.close();
+
+    while (
+      k < recs.length - 1 &&
+      recs[k].t < t
+    ) {
+      k++;
+    }
+
+    const record = recs[k];
+
+    ctx.fillStyle =
+      !record?.known
+        ? "#8a96a2"
+        : record.blocked
+          ? "#c0392b"
+          : record.smooth >= CFG.THRESH
+            ? "#2e9e4f"
+            : "#d97706";
+
+    ctx.fillRect(
+      0,
+      0,
+      el.lapse.width,
+      8
+    );
+
+    el.lapselabel.textContent =
+      `${fmt(t)} of ${fmt(total)}`;
+
+    await new Promise(
+      (resolve) =>
+        setTimeout(
+          resolve,
+          1000 / LAPSE_FPS
+        )
+    );
+  }
+}
+
+// --------------------------------------------------
+// RECALIBRATION
+// --------------------------------------------------
+
+el.recalibrate.addEventListener(
+  "click",
+  async () => {
+    if (sess) {
+      el.status.textContent =
+        "End your current session before recalibrating.";
+
+      return;
+    }
+
+    let stream = null;
+
+    el.start.disabled = true;
+    el.recalibrate.disabled = true;
+
+    try {
+      el.status.textContent =
+        "Preparing camera for calibration...";
+
+      const lm = await getLandmarker();
+
+      stream = await prepareCamera();
+
+      if (el["calibration-help"]) {
+        el["calibration-help"].hidden = false;
+      }
+
+      await calibrate(stream, lm);
+
+      el.status.textContent =
+        "Your new calibration profile has been saved.";
+
+    } catch (error) {
+      console.error(error);
+
+      el.status.textContent =
+        `Calibration failed: ${error.message}`;
+
+    } finally {
+      stream?.getTracks().forEach(
+        (track) => track.stop()
+      );
+
+      el.live.srcObject = null;
+      el.stage.hidden = true;
+
+      if (el["calibration-help"]) {
+        el["calibration-help"].hidden = true;
+      }
+
+      el.start.disabled = false;
+      el.recalibrate.disabled = false;
+    }
+  }
+);
+
+// --------------------------------------------------
+// EVENT LISTENERS
+// --------------------------------------------------
+
+el.start.addEventListener(
+  "click",
+  start
+);
+
+el.stop.addEventListener(
+  "click",
+  stop
+);
+
+el.again.addEventListener(
+  "click",
+  () => {
+    clearReport();
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
+  }
+);
+
+// Quick-add blocked websites.
+
+document
+  .querySelectorAll("[data-add]")
+  .forEach((button) => {
+    button.addEventListener("click", () => {
+      const have = new Set(parseList());
+
+      button.dataset.add
+        .split("|")
+        .forEach((site) => {
+          if (!have.has(site)) {
+            el.blocklist.value = (
+              el.blocklist.value.trim() +
+              "\n" +
+              site
+            ).trim();
+          }
+        });
+
+      el.blocklist.dispatchEvent(
+        new Event("input")
+      );
+    });
+  });
+
+// --------------------------------------------------
+// INITIALIZATION
+// --------------------------------------------------
+
+showEx();
+
+el.stop.hidden = true;
+el.stage.hidden = true;
+el.livechart.hidden = true;
+el.report.hidden = true;
