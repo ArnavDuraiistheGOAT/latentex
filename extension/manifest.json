@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Latent Focus: active site reporter",
+  "version": "1.1.0",
+  "description": "Applies your Latent study session's block list: blocked pages are replaced by a lock-in screen, and the session page is told whether you're on one. Nothing is stored or sent anywhere else.",
+  "permissions": [
+    "tabs"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://arnavduraiisthegoat.github.io/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "relay.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}
