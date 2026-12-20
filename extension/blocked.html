@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lock in</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; place-items: center; background: #0b1117; color: #f2f6f9; text-align: center; padding: 2rem;
+         font: 1.125rem/1.5 system-ui, "Segoe UI", sans-serif; }
+  h1 { font-size: clamp(3.5rem, 14vw, 9rem); line-height: .95; letter-spacing: -.04em; margin: 0 0 1rem; }
+  h1 span { color: #4fbf72; }
+  p { margin: .5rem 0; color: #9db0c1; }
+  .rule { display: inline-block; margin-top: 1.5rem; padding: .3rem .8rem; border: 1px solid #2b3945; border-radius: 999px;
+          font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .95rem; color: #9db0c1; }
+  button { margin-top: 2rem; font: inherit; font-weight: 600; padding: .8rem 1.5rem; border-radius: 8px; border: 0;
+           background: #f2f6f9; color: #0b1117; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #7fb9e6; outline-offset: 3px; }
+  a { color: #7fb9e6; } [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Lock <span>in.</span></h1>
+  <p>Go do your work. Your study session is running.</p>
+  <div class="rule" id="rule"></div><br>
+  <button id="close">Close this tab</button>
+  <p id="orig-wrap" hidden><a id="orig">Open the original page</a> (it stays blocked until your session ends)</p>
+</main>
+<script src="blocked.js"></script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Latent · Exercise break</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1117;--panel:#151f29;--line:#2b3945;--ink:#f2f6f9;--muted:#a8b8c6;--green:#4fbf72;--blue:#7fb9e6;--red:#ff827d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Segoe UI,sans-serif}main{width:min(1100px,100% - 32px);margin:32px auto 60px}h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.05;margin:.2rem 0 1rem}h2{margin:.2rem 0 .7rem}p{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.choice,button,select{font:inherit;border-radius:10px;padding:12px 15px;border:1px solid var(--line);background:#202d38;color:var(--ink);cursor:pointer}.choice[aria-pressed=true]{border:2px solid var(--green);background:#183325}.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:16px}.stage{position:relative;background:#000;border-radius:12px;overflow:hidden;min-height:240px}video,canvas{width:100%;height:auto;display:block;transform:scaleX(-1)}#overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.counter{font-size:4.5rem;font-weight:800;line-height:1}.muted{color:var(--muted)}.status{font-weight:700;color:var(--green);min-height:1.5em}.warn{color:#ffd17a}.error{color:var(--red)}.steps li{margin:.5rem 0;color:var(--muted)}.bar{height:10px;background:#263440;border-radius:99px;overflow:hidden;margin:12px 0}.bar>div{height:100%;width:0;background:var(--green);transition:width .15s}button.primary{background:var(--green);color:#07130b;border:0;font-weight:750}button:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.hidden{display:none!important}.small{font-size:.9rem}.video-help{font-weight:700;color:var(--blue)}@media(max-width:760px){.layout{grid-template-columns:1fr}.choices{grid-template-columns:1fr}.counter{font-size:3.5rem}}
+</style>
+</head>
+<body><main>
+<p>LATENT · STUDY SESSION</p><h1>Take a movement break.</h1>
+<p id="blockedReason">A blocked page was opened. Choose a short movement break, then return to your session.</p>
+<section class="panel" id="picker">
+<h2>Choose an exercise</h2><p>Choose one that feels comfortable for you. Stop if you feel pain, dizziness, or unwell. You can skip at any time.</p>
+<div class="choices"><button class="choice" data-ex="squat" aria-pressed="true">Squats</button><button class="choice" data-ex="pushup" aria-pressed="false">Push-ups</button><button class="choice" data-ex="situp" aria-pressed="false">Sit-ups</button></div>
+<div class="actions"><button class="primary" id="begin">Set up camera</button><button id="skipTop">Skip / exit</button></div>
+</section>
+<section class="panel hidden" id="challenge">
+<div class="layout"><div>
+<h2 id="exerciseTitle">Squats · 0 / 10</h2>
+<div class="stage"><video id="video" autoplay muted playsinline></video><canvas id="overlay"></canvas></div>
+<p id="feedback" class="status">Allow camera access to begin.</p><div class="bar"><div id="progress"></div></div>
+<div class="actions"><button id="stopCamera">Pause camera</button><button id="skip">Skip / exit</button></div>
+</div><div>
+<div class="panel"><div class="counter" id="count">0<span class="muted">/10</span></div><p>Full repetitions detected</p><p id="phase" class="video-help">Waiting for camera…</p></div>
+<div class="panel"><h2>Camera alignment</h2><ol class="steps" id="alignment"></ol><p class="small">Keep your whole body visible. The camera runs locally in this tab; video is not uploaded or saved by this page.</p></div>
+</div></div>
+</section>
+<section class="panel hidden" id="complete"><h2>Break complete!</h2><p>You completed 10 detected repetitions. Nice work—take a moment to recover before continuing.</p><div class="actions"><button class="primary" id="return">Return to study</button><button id="closeTab">Close this tab</button></div></section>
+<p class="small muted">Camera-based rep counting is an estimate, not a fitness assessment. If tracking is inaccurate, adjust your position or choose to skip.</p>
+</main>
+<script type="module" src="exercise.js"></script>
+</body></html>
