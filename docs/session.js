@@ -176,7 +176,8 @@ const PI = [
 // CFG.ABSENT = existing negative evidence for a blocked site.
 
 function step(b, raw, dt) {
-  const l = Math.pow(LAM, dt);
+  // Increase transition responsiveness so sustained direction changes register sooner.
+  const l = Math.pow(LAM, dt * 1.8);
 
   const p0 =
     b[0] * (PI[0] + l * PI[1]) +
