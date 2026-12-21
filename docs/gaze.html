@@ -3,121 +3,117 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Eye Gaze Tracker · Latent</title>
+<title>Head & Eye Tracking · Latent</title>
 <style>
 :root{color-scheme:light dark;--bg:#eef2f5;--surface:#fff;--ink:#16202a;--muted:#526477;--line:#ccd6df;--accent:#246b9b;--good:#23884a;--warn:#b7791f}
 @media(prefers-color-scheme:dark){:root{--bg:#101820;--surface:#1b2731;--ink:#e8eef3;--muted:#a6b6c5;--line:#344451;--accent:#80bde8;--good:#57c47a;--warn:#e7b45a}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}main{max-width:900px;margin:auto;padding:28px 18px 60px}a{color:var(--accent)}h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.05;margin:.5rem 0}h2{font-size:1.2rem}.muted{color:var(--muted)}.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;margin:16px 0}.actions{display:flex;gap:10px;flex-wrap:wrap}button{font:inherit;border:1px solid var(--ink);border-radius:7px;padding:10px 14px;background:transparent;color:var(--ink);cursor:pointer}button.primary{background:var(--ink);color:var(--bg)}button:disabled{opacity:.5;cursor:not-allowed}.video-wrap{position:relative;max-width:640px;background:#111;border-radius:10px;overflow:hidden}video{display:block;width:100%;transform:scaleX(-1)}.overlay{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.target{width:18px;height:18px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 5px #2679bd}.metric{font-size:2rem;font-weight:750}.pill{display:inline-block;padding:3px 9px;border:1px solid var(--line);border-radius:99px;color:var(--muted)}#status{min-height:2rem}.good{color:var(--good)}.warn{color:var(--warn)}code{overflow-wrap:anywhere}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}main{max-width:920px;margin:auto;padding:28px 18px 60px}a{color:var(--accent)}h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.05;margin:.5rem 0}h2{font-size:1.2rem}.muted{color:var(--muted)}.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;margin:16px 0}.actions{display:flex;gap:10px;flex-wrap:wrap}button{font:inherit;border:1px solid var(--ink);border-radius:7px;padding:10px 14px;background:transparent;color:var(--ink);cursor:pointer}button.primary{background:var(--ink);color:var(--bg)}button:disabled{opacity:.5;cursor:not-allowed}.video-wrap{position:relative;max-width:640px;background:#111;border-radius:10px;overflow:hidden}video{display:block;width:100%;transform:scaleX(-1)}.overlay{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.target{width:18px;height:18px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 5px #2679bd}.metric{font-size:1.7rem;font-weight:750}.readouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.readout{padding:12px;border:1px solid var(--line);border-radius:9px}.pill{display:inline-block;padding:3px 9px;border:1px solid var(--line);border-radius:99px;color:var(--muted)}#status{min-height:2rem}.good{color:var(--good)}.warn{color:var(--warn)}code{overflow-wrap:anywhere}
 </style>
 </head>
 <body><main>
 <p><a href="index.html">← Latent home</a> · <a href="profile.html">My profile</a> · <a href="session.html">Study session</a></p>
-<h1>Eye gaze tracker</h1>
-<p class="muted">Calibrate your natural screen-looking position, then see whether your eyes move away from that personal baseline. This is an approximate webcam estimate, not medical-grade eye tracking or proof of attention.</p>
+<h1>Head & eye tracking</h1>
+<p class="muted">Tracks head direction and eye direction as separate signals. This is an approximate webcam estimate, not precise screen-point tracking or proof of attention.</p>
 <section class="panel">
 <h2>1. Camera and calibration</h2>
-<p class="muted">Use a steady camera at eye level, good even lighting, and keep both eyes visible. During calibration, look at the center of your screen naturally.</p>
-<div class="actions">
-<button id="calibrate" class="primary">Calibrate screen gaze</button>
-<button id="stop">Stop camera</button>
-</div>
+<p class="muted">Place the camera near eye level, face it directly, use even lighting, and keep both eyes visible. During calibration, look naturally at the center of your screen and keep your head in your normal position.</p>
+<div class="actions"><button id="calibrate" class="primary">Calibrate head + eyes</button><button id="stop">Stop camera</button></div>
 <p id="status" role="status" aria-live="polite">Camera is off.</p>
 <div class="video-wrap"><video id="video" autoplay muted playsinline></video><div class="overlay"><span class="target"></span></div></div>
 </section>
 <section class="panel">
-<h2>2. Live gaze estimate</h2>
-<div class="metric" id="direction">Not tracking</div>
-<p id="detail" class="muted">Calibrate first, then start tracking.</p>
+<h2>2. Live tracking</h2>
+<div class="readouts">
+ <div class="readout"><div class="muted">Head movement</div><div class="metric" id="head">Not tracking</div><p class="muted" id="head-detail">Waiting for face data.</p></div>
+ <div class="readout"><div class="muted">Eye movement</div><div class="metric" id="eyes">Not tracking</div><p class="muted" id="eye-detail">Waiting for face data.</p></div>
+</div>
 <p><span class="pill" id="confidence">No face data</span></p>
-<p class="muted">Left/right and up/down are relative to your calibrated screen gaze. Small changes are ignored to reduce jitter.</p>
+<p class="muted">Head direction is estimated from nose position relative to the eye line and inter-eye distance. Eye direction is estimated from iris position inside each eye opening. The preview is mirrored for convenience; direction labels are converted to the viewer's perspective.</p>
 </section>
 <section class="panel">
-<h2>3. Saved calibration</h2>
-<p id="saved" class="muted">No gaze calibration saved on this device.</p>
-<button id="clear">Clear gaze calibration</button>
+<h2>3. Saved calibration</h2><p id="saved" class="muted">No calibration saved on this device.</p><button id="clear">Clear calibration</button>
 </section>
 </main>
 <script type="module">
 const TASKS="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20";
 const MODEL="https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
-const KEY="latent-gaze-calibration-v1";
+const KEY="latent-gaze-calibration-v2";
 const $=id=>document.getElementById(id);
-let stream=null,face=null,raf=0,lastVideoTime=-1,calibrating=false,samples=[],baseline=loadSaved();
+let stream=null,face=null,raf=0,lastVideoTime=-1,calibrating=false,samples=[],baseline=loadSaved(),smooth=null,lastHead="",lastEyes="";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function loadSaved(){try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch{return null}}
-function setSaved(p){baseline=p;try{localStorage.setItem(KEY,JSON.stringify(p))}catch{};renderSaved()}
-function renderSaved(){$("saved").textContent=baseline?("Saved "+new Date(baseline.createdAt).toLocaleString()+" · horizontal "+baseline.x.toFixed(3)+" · vertical "+baseline.y.toFixed(3)):"No gaze calibration saved on this device."}
+const median=a=>{const s=[...a].sort((x,y)=>x-y);const m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2};
+function loadSaved(){try{const p=JSON.parse(localStorage.getItem(KEY)||"null");return p?.version===2?p:null}catch{return null}}
+function setSaved(p){baseline=p;try{localStorage.setItem(KEY,JSON.stringify(p))}catch{}renderSaved()}
+function renderSaved(){$("saved").textContent=baseline?("Saved "+new Date(baseline.createdAt).toLocaleString()+" · "+baseline.sampleCount+" samples · head and eye baselines stored locally"):"No calibration saved on this device."}
 async function loadModel(){if(face)return face;const {FaceLandmarker,FilesetResolver}=await import(TASKS+"/+esm");const fs=await FilesetResolver.forVisionTasks(TASKS+"/wasm");const opts=d=>({baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:"VIDEO",numFaces:1,outputFaceBlendshapes:false});try{face=await FaceLandmarker.createFromOptions(fs,opts("GPU"))}catch{face=await FaceLandmarker.createFromOptions(fs,opts("CPU"))}return face}
 async function startCamera(){if(stream)return;stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}},audio:false});$("video").srcObject=stream;await $("video").play();await loadModel();$("status").textContent="Camera ready. Calibrate while looking at the center of your screen.";loop()}
-function gazeFeatures(lm){
+function features(lm){
  if(!lm||lm.length<478)return null;
- // Face Landmarker iris centers: 468 (right eye), 473 (left eye).
- // Eye corner and eyelid landmarks define scale-normalized coordinates.
- const pairs=[
-  {iris:468,a:33,b:133,top:159,bottom:145},
-  {iris:473,a:362,b:263,top:386,bottom:374}
- ];
- const values=[];
- for(const p of pairs){
-  const q=lm[p.iris],a=lm[p.a],b=lm[p.b],u=lm[p.top],d=lm[p.bottom];
-  if(!q||!a||!b||!u||!d)continue;
-  const width=Math.abs(b.x-a.x),height=Math.abs(d.y-u.y);
-  if(width<.008||height<.004)continue;
-  values.push({x:(q.x-Math.min(a.x,b.x))/width,y:(q.y-Math.min(u.y,d.y))/height});
+ const p=i=>lm[i];
+ // Face mesh landmarks: eye corners, eyelids, iris centers, nose tip.
+ const right={iris:p(468),a:p(33),b:p(133),top:p(159),bottom:p(145)};
+ const left={iris:p(473),a:p(362),b:p(263),top:p(386),bottom:p(374)};
+ const eyes=[right,left];
+ if(eyes.some(e=>!e.iris||!e.a||!e.b||!e.top||!e.bottom))return null;
+ const ratios=[];
+ for(const e of eyes){
+  const w=Math.abs(e.b.x-e.a.x),h=Math.abs(e.bottom.y-e.top.y);
+  if(w<.012||h<.006)return null;
+  // Iris position normalized to each eye's own opening, independent of image resolution.
+  ratios.push({x:(e.iris.x-Math.min(e.a.x,e.b.x))/w,y:(e.iris.y-Math.min(e.top.y,e.bottom.y))/h});
  }
- if(values.length!==2)return null;
- return {x:(values[0].x+values[1].x)/2,y:(values[0].y+values[1].y)/2};
+ const eyeMid={x:(p(33).x+p(263).x)/2,y:(p(33).y+p(263).y)/2};
+ const eyeWidth=Math.hypot(p(263).x-p(33).x,p(263).y-p(33).y);
+ if(eyeWidth<.04)return null;
+ const nose=p(1);
+ // Head translation/yaw and pitch proxies normalized by eye spacing.
+ const headX=(nose.x-eyeMid.x)/eyeWidth;
+ const headY=(nose.y-eyeMid.y)/eyeWidth;
+ // Eye line roll, useful for detecting a tilted head.
+ const roll=Math.atan2(p(263).y-p(33).y,p(263).x-p(33).x);
+ return {eyeX:(ratios[0].x+ratios[1].x)/2,eyeY:(ratios[0].y+ratios[1].y)/2,headX,headY,roll};
+}
+function smoothFeature(g){if(!smooth){smooth={...g};return smooth}for(const k of Object.keys(g))smooth[k]=.35*g[k]+.65*smooth[k];return smooth}
+function direction(dx,dy,tx,ty,mirrorX=false){
+ // Model coordinates refer to the unmirrored camera frame; labels are viewer-relative.
+ let h=Math.abs(dx)<tx?"center":(dx<0?"left":"right");
+ if(mirrorX&&h!=="center")h=h==="left"?"right":"left";
+ const v=Math.abs(dy)<ty?"center":(dy<0?"up":"down");
+ return [v,h].filter(x=>x!=="center").join(" + ")||"center";
+}
+function update(g){
+ if(!baseline)return;
+ const h=direction(g.headX-baseline.headX,g.headY-baseline.headY,baseline.headTolX,baseline.headTolY,true);
+ const e=direction(g.eyeX-baseline.eyeX,g.eyeY-baseline.eyeY,baseline.eyeTolX,baseline.eyeTolY,true);
+ lastHead=h;lastEyes=e;
+ $("head").textContent=h==="center"?"Centered":h;
+ $("eyes").textContent=e==="center"?"Center":e;
+ $("head").className="metric "+(h==="center"?"good":"warn");
+ $("eyes").className="metric "+(e==="center"?"good":"warn");
+ $("head-detail").textContent="Δx "+(g.headX-baseline.headX).toFixed(3)+" · Δy "+(g.headY-baseline.headY).toFixed(3)+" · roll "+((g.roll-baseline.roll)*180/Math.PI).toFixed(1)+"°";
+ $("eye-detail").textContent="Δx "+(g.eyeX-baseline.eyeX).toFixed(3)+" · Δy "+(g.eyeY-baseline.eyeY).toFixed(3);
 }
 function loop(){
- cancelAnimationFrame(raf);
- const v=$("video");
- if(v.readyState>=2&&v.currentTime!==lastVideoTime){
-  lastVideoTime=v.currentTime;
-  try{
-   const r=face.detectForVideo(v,Math.round(performance.now()));
-   const g=gazeFeatures(r.faceLandmarks?.[0]);
-   if(g){
-    $("confidence").textContent="Both eyes detected";
-    if(calibrating){samples.push(g);$("status").textContent="Calibrating… keep looking naturally at the center of the screen ("+samples.length+"/50 samples)."}
-    else updateGaze(g);
-   }else{$("confidence").textContent="Eyes not clearly visible";$("direction").textContent="Face not detected";$("detail").textContent="Move into view and improve lighting."}
-  }catch(e){$("status").textContent="Tracking error: "+e.message}
- }
+ cancelAnimationFrame(raf);const v=$("video");
+ if(v.readyState>=2&&v.currentTime!==lastVideoTime){lastVideoTime=v.currentTime;try{
+  const r=face.detectForVideo(v,Math.round(performance.now()));const g=features(r.faceLandmarks?.[0]);
+  if(g){$("confidence").textContent="Both eyes and face landmarks detected";const stable=smoothFeature(g);if(calibrating){samples.push(stable);$("status").textContent="Calibrating… keep a natural centered gaze ("+samples.length+"/70 samples)."}else update(stable)}
+  else{$("confidence").textContent="Face/eyes not clear";$("head").textContent="Not available";$("eyes").textContent="Not available";$("head-detail").textContent="Face the camera and improve lighting.";$("eye-detail").textContent="Both eyes must be visible."}
+ }catch(e){$("status").textContent="Tracking error: "+e.message}}
  raf=requestAnimationFrame(loop);
 }
-function updateGaze(g){
- if(!baseline){$("direction").textContent="Not calibrated";$("detail").textContent="Press Calibrate screen gaze first.";return}
- const dx=g.x-baseline.x,dy=g.y-baseline.y;
- const thresholdX=Math.max(.10,baseline.toleranceX||.12),thresholdY=Math.max(.13,baseline.toleranceY||.16);
- const horizontal=Math.abs(dx)<thresholdX?"center":dx<0?"right":"left";
- const vertical=Math.abs(dy)<thresholdY?"center":dy<0?"up":"down";
- const direction=[vertical,horizontal].filter(x=>x!=="center").join(" + ")||"Screen area";
- $("direction").textContent=direction;
- $("detail").textContent="Relative eye position · Δx "+dx.toFixed(3)+" · Δy "+dy.toFixed(3);
- $("direction").className="metric "+(direction==="Screen area"?"good":"warn");
-}
 async function calibrate(){
- try{
-  $("calibrate").disabled=true;
-  await startCamera();
-  calibrating=true;samples=[];
-  $("status").textContent="Calibration started. Look at the center of your screen.";
-  const started=performance.now();
-  while(samples.length<50&&performance.now()-started<12000)await new Promise(r=>setTimeout(r,100));
-  calibrating=false;
-  if(samples.length<20)throw new Error("Not enough clear eye samples. Improve lighting and try again.");
-  const median=a=>{const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
-  const xs=samples.map(s=>s.x),ys=samples.map(s=>s.y),cx=median(xs),cy=median(ys);
-  const mad=(a,c)=>median(a.map(v=>Math.abs(v-c)));
-  setSaved({version:1,createdAt:new Date().toISOString(),x:cx,y:cy,toleranceX:clamp(3*mad(xs,cx)+.07,.10,.24),toleranceY:clamp(3*mad(ys,cy)+.08,.13,.28),sampleCount:samples.length});
-  $("status").textContent="Gaze calibration saved on this device. Look around to test the relative indicator.";
- }catch(e){calibrating=false;$("status").textContent=e.message}
- finally{$("calibrate").disabled=false}
+ try{$("calibrate").disabled=true;await startCamera();calibrating=true;samples=[];smooth=null;$("status").textContent="Calibration started. Look at the center of your screen.";const started=performance.now();
+  while(samples.length<70&&performance.now()-started<16000)await new Promise(r=>setTimeout(r,100));
+  calibrating=false;if(samples.length<30)throw new Error("Not enough stable face/eye samples. Improve lighting, move the camera to eye level, and try again.");
+  const keys=["eyeX","eyeY","headX","headY","roll"],center={};for(const k of keys)center[k]=median(samples.map(s=>s[k]));
+  const mad=k=>median(samples.map(s=>Math.abs(s[k]-center[k])));
+  setSaved({version:2,createdAt:new Date().toISOString(),eyeX:center.eyeX,eyeY:center.eyeY,headX:center.headX,headY:center.headY,roll:center.roll,eyeTolX:clamp(3*mad("eyeX")+.055,.075,.18),eyeTolY:clamp(3*mad("eyeY")+.07,.09,.22),headTolX:clamp(3*mad("headX")+.035,.045,.13),headTolY:clamp(3*mad("headY")+.04,.05,.15),sampleCount:samples.length});
+  smooth=null;$("status").textContent="Head and eye calibration saved. Move your eyes without moving your head, then move your head while keeping your gaze centered to compare the two signals.";
+ }catch(e){calibrating=false;$("status").textContent=e.message}finally{$("calibrate").disabled=false}
 }
-function stopCamera(){cancelAnimationFrame(raf);raf=0;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("video").srcObject=null;if(face){try{face.close()}catch{}face=null}$("direction").textContent="Not tracking";$("confidence").textContent="Camera off";$("status").textContent="Camera stopped."}
-$("calibrate").addEventListener("click",calibrate);
-$("stop").addEventListener("click",stopCamera);
-$("clear").addEventListener("click",()=>{localStorage.removeItem(KEY);baseline=null;renderSaved();$("direction").textContent="Not calibrated";});
-window.addEventListener("pagehide",stopCamera);
-renderSaved();
+function stopCamera(){cancelAnimationFrame(raf);raf=0;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("video").srcObject=null;if(face){try{face.close()}catch{}face=null}smooth=null;$("head").textContent="Not tracking";$("eyes").textContent="Not tracking";$("confidence").textContent="Camera off";$("status").textContent="Camera stopped."}
+$("calibrate").addEventListener("click",calibrate);$("stop").addEventListener("click",stopCamera);
+$("clear").addEventListener("click",()=>{localStorage.removeItem(KEY);baseline=null;renderSaved();$("head").textContent="Not calibrated";$("eyes").textContent="Not calibrated"});
+window.addEventListener("pagehide",stopCamera);renderSaved();
 </script></body></html>
