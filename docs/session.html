@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Session · Latent Active Focus Classifier</title>
+<style>
+:root{--bg:#eef2f5;--surface:#fff;--ink:#16202a;--muted:#4d6073;--line:#cdd7df;--link:#1f5f8f;--focus:#2e9e4f;--idle:#c0392b;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f161c;--surface:#1a242d;--ink:#e8eef3;--muted:#9db0c1;--line:#2b3945;--link:#7fb9e6;--focus:#4fbf72;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1.0625rem/1.6 system-ui,"Segoe UI",sans-serif}
+main{max-width:64rem;margin:0 auto;padding:2rem 1.5rem 4rem}a{color:var(--link)}
+h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1;letter-spacing:-.02em;margin:.5rem 0 1rem}
+h2{margin:2.5rem 0 .75rem}.muted{color:var(--muted)}[hidden]{display:none!important}
+button{font:inherit;font-weight:600;padding:.7rem 1.25rem;border-radius:6px;border:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer}
+button.primary{background:var(--ink);color:var(--bg)}button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,a:focus-visible,video:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+.stage{position:relative;max-width:48rem;margin-top:1rem}video,canvas{display:block;width:100%;height:auto;border-radius:10px;background:#000;border:1px solid var(--line)}
+canvas.chart{background:var(--surface);max-width:48rem;margin-top:.75rem}#chart{max-width:none}
+.badge,.clock{position:absolute;top:.75rem;color:#fff;font-weight:700;padding:.25rem .7rem;border-radius:6px}
+.badge{right:.75rem;background:var(--idle)}.badge.on{background:var(--focus)}.clock{left:.75rem;background:rgba(0,0,0,.6);font-variant-numeric:tabular-nums}
+.big{font-size:clamp(3.5rem,11vw,6rem);font-weight:800;line-height:1;letter-spacing:-.03em}
+.stats{display:flex;gap:2rem;flex-wrap:wrap;margin:.5rem 0 1.25rem}.clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:1rem}
+figure{margin:0}figcaption{font-size:.9rem;color:var(--muted);margin-top:.35rem}#lapse{max-width:48rem}
+button.chip{padding:.3rem .8rem;font-size:.9rem;border-width:1px;border-radius:999px;margin:.4rem .4rem 0 0}
+textarea{font:inherit;width:100%;max-width:28rem;padding:.6rem .75rem;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.calibration-help,.blink-panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1rem 1.25rem;margin:1rem 0}
+.calibration-help ul{margin-bottom:0}.controls{display:flex;gap:.75rem;flex-wrap:wrap;margin:1rem 0}
+@media(max-width:600px){main{padding:1.25rem 1rem 3rem}.stats{gap:1rem}.controls button{flex:1 1 100%}}
+</style>
+</head>
+<body>
+<main>
+  <p><a href="index.html">&larr; Latent Active Focus Classifier</a></p>
+  <h1>Study session</h1>
+  <p class="muted">
+    Study with your camera on. Latent estimates visible behavior using your personalized
+    calibration profile. Your calibration profile is stored locally. Camera processing
+    and blink analysis happen locally in this browser.
+  </p>
+
+  <section>
+    <h2>Blocked sites and pages</h2>
+    <p class="muted">Enter one site or page per line. Examples: reddit.com or youtube.com/shorts.</p>
+    <textarea id="blocklist" rows="4" placeholder="youtube.com/shorts&#10;reddit.com" aria-label="Blocked websites"></textarea>
+    <div>
+      <button type="button" class="chip" data-add="youtube.com/shorts">+ YouTube Shorts</button>
+      <button type="button" class="chip" data-add="instagram.com/reels|instagram.com/reel">+ Instagram Reels</button>
+      <button type="button" class="chip" data-add="tiktok.com">+ TikTok</button>
+      <button type="button" class="chip" data-add="facebook.com/reel|facebook.com/reels">+ Facebook Reels</button>
+    </div>
+  </section>
+  <p id="exstatus" class="muted" role="status" aria-live="polite"></p>
+
+  <section id="calibration-help" class="calibration-help" hidden>
+    <h2>Personalized calibration</h2>
+    <p>Latent will learn your normal studying position before beginning your first session.</p>
+    <ul>
+      <li>Sit in your normal studying position.</li>
+      <li>Keep your face and shoulders visible.</li>
+      <li>Position your camera near eye level.</li>
+      <li>Look naturally between your laptop and notebook.</li>
+      <li>Move naturally instead of holding a rigid pose.</li>
+    </ul>
+    <p class="muted">Calibration measures visible behavior. It cannot determine whether you are actually concentrating.</p>
+  </section>
+
+  <div class="controls">
+    <button id="start" class="primary" type="button">Start session</button>
+    <button id="recalibrate" type="button">Recalibrate</button>
+    <button id="stop" type="button" hidden>End session</button>
+  </div>
+  <p id="status" role="status" aria-live="polite" class="muted"></p>
+
+  <div class="stage" id="stage" hidden>
+    <video id="live" muted playsinline aria-label="Live camera preview"></video>
+    <span class="clock" id="clock">0:00</span>
+    <span class="badge" id="badge">IDLE</span>
+  </div>
+
+  <section class="blink-panel" aria-live="polite">
+    <strong>Personal blink-rate monitor</strong>
+    <p id="blink-status" class="muted">Blink monitoring starts with a study session. It needs a few minutes to learn a baseline.</p>
+    <p class="muted">An unusual blink rate is only a prompt to review other signals. It is not proof of distraction or a measure of concentration.</p>
+  </section>
+
+  <canvas id="livechart" class="chart" width="1000" height="240" hidden></canvas>
+
+  <section id="report" hidden>
+    <h2>Your session</h2>
+    <div class="big" id="pct">0%</div>
+    <p class="muted">Of the session was classified as focused.</p>
+    <div class="stats" id="stats"></div>
+    <canvas id="chart" class="chart" width="1200" height="320"></canvas>
+    <h2>Moments you drifted</h2>
+    <div id="clips" class="clips"></div>
+    <h2>Time lapse</h2>
+    <canvas id="lapse"></canvas>
+    <p><button id="replay" type="button">Replay</button> <span id="lapselabel" class="muted"></span></p>
+    <p><button id="again" class="primary" type="button">New session</button></p>
+  </section>
+</main>
+
+<!-- Keep the existing session engine. Only this HTML file needs replacing. -->
+<script type="module" src="session.js"></script>
+
+<!-- Independent blink monitor: it watches the existing session camera and does not
+     alter the existing focus score or require edits to session.js. -->
+<script type="module">
+const TASKS = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20";
+const FACE_MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+
+const video = document.getElementById("live");
+const stopButton = document.getElementById("stop");
+const badge = document.getElementById("badge");
+const status = document.getElementById("blink-status");
+const stats = document.getElementById("stats");
+const report = document.getElementById("report");
+
+const state = {
+  landmarker: null,
+  loading: false,
+  active: false,
+  startTime: 0,
+  lastSample: 0,
+  lastFrameTime: 0,
+  eyeClosed: false,
+  blinkStarted: 0,
+  lastBlink: -Infinity,
+  events: [],
+  baseline: [],
+  blockStart: 0,
+  blockBlinks: 0,
+  blockObserved: 0,
+  blockEligible: 0,
+  totalBlinks: 0,
+  totalObserved: 0,
+  animation: 0,
+  failure: ""
+};
+
+function resetSession() {
+  state.startTime = performance.now();
+  state.lastSample = 0;
+  state.lastFrameTime = 0;
+  state.eyeClosed = false;
+  state.blinkStarted = 0;
+  state.lastBlink = -Infinity;
+  state.events = [];
+  state.baseline = [];
+  state.blockStart = 0;
+  state.blockBlinks = 0;
+  state.blockObserved = 0;
+  state.blockEligible = 0;
+  state.totalBlinks = 0;
+  state.totalObserved = 0;
+  state.failure = "";
+}
+
+async function loadFaceModel() {
+  if (state.landmarker || state.loading) return;
+  state.loading = true;
+  try {
+    const { FaceLandmarker, FilesetResolver } = await import(`${TASKS}/+esm`);
+    const files = await FilesetResolver.forVisionTasks(`${TASKS}/wasm`);
+    const options = (delegate) => ({
+      baseOptions: { modelAssetPath: FACE_MODEL, delegate },
+      runningMode: "VIDEO",
+      numFaces: 1,
+      outputFaceBlendshapes: true
+    });
+    try {
+      state.landmarker = await FaceLandmarker.createFromOptions(files, options("GPU"));
+    } catch {
+      state.landmarker = await FaceLandmarker.createFromOptions(files, options("CPU"));
+    }
+  } catch (error) {
+    state.failure = error?.message || "Face model could not be loaded.";
+    status.textContent = `Blink monitoring unavailable: ${state.failure}`;
+  } finally {
+    state.loading = false;
+  }
+}
+
+function averageBlinkScore(categories) {
+  if (!Array.isArray(categories)) return null;
+  const left = categories.find(x => x.categoryName === "eyeBlinkLeft");
+  const right = categories.find(x => x.categoryName === "eyeBlinkRight");
+  if (!left || !right) return null;
+  return (left.score + right.score) / 2;
+}
+
+function finishBaselineBlock(now) {
+  const duration = Math.max(1, (now - state.blockStart) / 1000);
+  const eligibleFraction = state.blockObserved > 0
+    ? state.blockEligible / state.blockObserved
+    : 0;
+
+  if (duration >= 50 && state.blockObserved >= 40 && eligibleFraction >= 0.75) {
+    const rate = state.blockBlinks * 60 / state.blockObserved;
+    if (Number.isFinite(rate)) {
+      state.baseline.push(rate);
+      if (state.baseline.length > 20) state.baseline.shift();
+    }
+  }
+
+  state.blockStart = now;
+  state.blockBlinks = 0;
+  state.blockObserved = 0;
+  state.blockEligible = 0;
+}
+
+function getMetrics(now) {
+  const elapsed = Math.max(1, (now - state.startTime) / 1000);
+  const cutoff = now - 60000;
+  while (state.events.length && state.events[0] < cutoff) state.events.shift();
+
+  const observedWindow = Math.min(60, elapsed);
+  const rate = state.events.length * 60 / observedWindow;
+  const ready = state.baseline.length >= 3;
+
+  let mean = null;
+  let z = null;
+  let anomaly = false;
+
+  if (ready) {
+    mean = state.baseline.reduce((a, b) => a + b, 0) / state.baseline.length;
+    const variance = state.baseline.reduce((a, b) => a + (b - mean) ** 2, 0) / state.baseline.length;
+    const sd = Math.max(Math.sqrt(variance), 1.5);
+    z = (rate - mean) / sd;
+    anomaly = Math.abs(rate - mean) >= 3 && Math.abs(z) >= 2;
+  }
+  return { rate, ready, mean, z, anomaly, elapsed };
+}
+
+function updateStatus(now) {
+  const m = getMetrics(now);
+  const rateText = `${m.rate.toFixed(1)} blinks/min`;
+
+  if (!state.landmarker) {
+    status.textContent = state.failure || "Loading blink detection model...";
+  } else if (m.elapsed < 60) {
+    status.textContent = `${rateText} · collecting the first minute of data`;
+  } else if (!m.ready) {
+    status.textContent = `${rateText} · learning your personal baseline (${state.baseline.length}/3 qualifying minutes)`;
+  } else if (m.anomaly) {
+    status.textContent = `Unusual blink-rate pattern: ${rateText} · personal average ${m.mean.toFixed(1)}/min. Review posture and context before drawing conclusions.`;
+  } else {
+    status.textContent = `${rateText} · personal baseline ${m.mean.toFixed(1)}/min`;
+  }
+}
+
+function handleFrame(now) {
+  if (!state.active || !state.landmarker || video.readyState < 2) return;
+  if (now - state.lastSample < 100) return;
+  state.lastSample = now;
+
+  const elapsed = (now - state.startTime) / 1000;
+  const dt = state.lastFrameTime ? Math.min(0.5, (now - state.lastFrameTime) / 1000) : 0;
+  state.lastFrameTime = now;
+
+  let result;
+  try {
+    result = state.landmarker.detectForVideo(video, Math.round(now));
+  } catch (error) {
+    state.failure = error?.message || "Face detection failed.";
+    return;
+  }
+
+  const categories = result.faceBlendshapes?.[0]?.categories;
+  const score = averageBlinkScore(categories);
+  if (score === null || !Number.isFinite(score)) {
+    state.eyeClosed = false;
+    updateStatus(now);
+    return;
+  }
+
+  state.totalObserved += dt;
+  state.blockObserved += dt;
+
+  // Learn only during intervals where the existing posture estimate
+  // is available and in its normal calibrated range.
+  const eligible = badge.classList.contains("on");
+  if (eligible) state.blockEligible += dt;
+
+  if (!state.blockStart) state.blockStart = now;
+
+  if (!state.eyeClosed && score >= 0.60) {
+    state.eyeClosed = true;
+    state.blinkStarted = now;
+  } else if (state.eyeClosed && score <= 0.25) {
+    const duration = (now - state.blinkStarted) / 1000;
+    if (duration >= 0.08 && duration <= 0.65 && now - state.lastBlink >= 180) {
+      state.events.push(now);
+      state.lastBlink = now;
+      state.totalBlinks++;
+      state.blockBlinks++;
+    }
+    state.eyeClosed = false;
+    state.blinkStarted = 0;
+  }
+
+  if (now - state.blockStart >= 60000) finishBaselineBlock(now);
+  updateStatus(now);
+}
+
+async function monitorLoop() {
+  const now = performance.now();
+  const sessionIsRunning = !stopButton.hidden && video.srcObject;
+
+  if (sessionIsRunning && !state.active) {
+    state.active = true;
+    resetSession();
+    status.textContent = "Loading blink detection model...";
+    await loadFaceModel();
+  }
+
+  if (state.active && sessionIsRunning) {
+    handleFrame(now);
+  } else if (state.active && !sessionIsRunning) {
+    state.active = false;
+    updateReportStat();
+    if (state.landmarker) {
+      try { state.landmarker.close(); } catch {}
+      state.landmarker = null;
+    }
+    if (!state.failure) status.textContent = "Blink monitoring finished. See the session statistics for the summary.";
+  }
+
+  state.animation = requestAnimationFrame(monitorLoop);
+}
+
+function updateReportStat() {
+  if (!report || report.hidden || !stats) return;
+  const old = document.getElementById("blink-report-stat");
+  if (old) old.remove();
+
+  const item = document.createElement("div");
+  item.id = "blink-report-stat";
+  const strong = document.createElement("strong");
+  const label = document.createElement("span");
+  label.className = "muted";
+  const baseline = state.baseline.length
+    ? state.baseline.reduce((a, b) => a + b, 0) / state.baseline.length
+    : null;
+
+  strong.textContent = state.totalObserved > 0
+    ? `${(state.totalBlinks * 60 / state.totalObserved).toFixed(1)}/min`
+    : "N/A";
+  label.textContent = baseline === null
+    ? "average observed blink rate · baseline not established"
+    : `average observed blink rate · baseline ${baseline.toFixed(1)}/min`;
+  item.append(strong, document.createElement("br"), label);
+  stats.append(item);
+}
+
+const reportObserver = new MutationObserver(() => {
+  if (!report.hidden && !state.active) updateReportStat();
+});
+reportObserver.observe(report, { attributes: true, attributeFilter: ["hidden"] });
+
+requestAnimationFrame(monitorLoop);
+</script>
+</body>
+</html>
