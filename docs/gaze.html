@@ -85,19 +85,21 @@ function update(g){
  if(!baseline)return;
  const h=direction(g.headX-baseline.headX,g.headY-baseline.headY,baseline.headTolX,baseline.headTolY,true);
  const e=direction(g.eyeX-baseline.eyeX,g.eyeY-baseline.eyeY,baseline.eyeTolX,baseline.eyeTolY,true);
+ const rollDelta=Math.atan2(Math.sin(g.roll-baseline.roll),Math.cos(g.roll-baseline.roll));
+ const tilt=Math.abs(rollDelta)<.14?"":(rollDelta>0?" · tilted":" · tilted");
  lastHead=h;lastEyes=e;
- $("head").textContent=h==="center"?"Centered":h;
+ $("head").textContent=(h==="center"?"Centered":h)+(tilt?" · head tilt":"");
  $("eyes").textContent=e==="center"?"Center":e;
  $("head").className="metric "+(h==="center"?"good":"warn");
  $("eyes").className="metric "+(e==="center"?"good":"warn");
- $("head-detail").textContent="Δx "+(g.headX-baseline.headX).toFixed(3)+" · Δy "+(g.headY-baseline.headY).toFixed(3)+" · roll "+((g.roll-baseline.roll)*180/Math.PI).toFixed(1)+"°";
+ $("head-detail").textContent="Δx "+(g.headX-baseline.headX).toFixed(3)+" · Δy "+(g.headY-baseline.headY).toFixed(3)+" · roll "+(rollDelta*180/Math.PI).toFixed(1)+"°";
  $("eye-detail").textContent="Δx "+(g.eyeX-baseline.eyeX).toFixed(3)+" · Δy "+(g.eyeY-baseline.eyeY).toFixed(3);
 }
 function loop(){
  cancelAnimationFrame(raf);const v=$("video");
  if(v.readyState>=2&&v.currentTime!==lastVideoTime){lastVideoTime=v.currentTime;try{
   const r=face.detectForVideo(v,Math.round(performance.now()));const g=features(r.faceLandmarks?.[0]);
-  if(g){$("confidence").textContent="Both eyes and face landmarks detected";const stable=smoothFeature(g);if(calibrating){samples.push(stable);$("status").textContent="Calibrating… keep a natural centered gaze ("+samples.length+"/70 samples)."}else update(stable)}
+  if(g){$("confidence").textContent="Both eyes and face landmarks detected";const stable=smoothFeature(g);if(calibrating){samples.push({...stable});$("status").textContent="Calibrating… keep a natural centered gaze ("+samples.length+"/70 samples)."}else update(stable)}
   else{$("confidence").textContent="Face/eyes not clear";$("head").textContent="Not available";$("eyes").textContent="Not available";$("head-detail").textContent="Face the camera and improve lighting.";$("eye-detail").textContent="Both eyes must be visible."}
  }catch(e){$("status").textContent="Tracking error: "+e.message}}
  raf=requestAnimationFrame(loop);
