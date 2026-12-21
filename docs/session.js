@@ -16,6 +16,9 @@ const TASKS =
 
 const MODEL =
   "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+const FACE_MODEL =
+  "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+const GAZE_KEY = "latent-gaze-calibration-v2";
 
 const HZ = 10;
 const LAPSE_EVERY = 3;
@@ -59,6 +62,7 @@ const el = Object.fromEntries(
 );
 
 let landmarker = null;
+let faceLandmarker = null;
 let sess = null;
 let urls = [];
 let lapseRun = 0;
@@ -231,6 +235,74 @@ async function getLandmarker() {
   }
 
   return landmarker;
+}
+
+async function getFaceLandmarker() {
+  if (faceLandmarker) return faceLandmarker;
+  const { FaceLandmarker, FilesetResolver } = await import(`${TASKS}/+esm`);
+  const fileset = await FilesetResolver.forVisionTasks(`${TASKS}/wasm`);
+  const make = (delegate) => FaceLandmarker.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: FACE_MODEL, delegate },
+    runningMode: "VIDEO",
+    numFaces: 1,
+    outputFaceBlendshapes: false
+  });
+  try { faceLandmarker = await make("GPU"); }
+  catch { faceLandmarker = await make("CPU"); }
+  return faceLandmarker;
+}
+
+function loadGazeCalibration() {
+  try {
+    const p = JSON.parse(localStorage.getItem(GAZE_KEY) || "null");
+    return p?.version === 2 &&
+      ["eyeX","eyeY","headX","headY","roll","eyeTolX","eyeTolY","headTolX","headTolY"].every(k => Number.isFinite(p[k]))
+      ? p : null;
+  } catch { return null; }
+}
+
+function faceFeatures(landmarks) {
+  if (!landmarks || landmarks.length < 478) return null;
+  const p = i => landmarks[i];
+  const eyes = [
+    { iris:p(468), a:p(33), b:p(133), top:p(159), bottom:p(145) },
+    { iris:p(473), a:p(362), b:p(263), top:p(386), bottom:p(374) }
+  ];
+  if (eyes.some(e => !e.iris || !e.a || !e.b || !e.top || !e.bottom)) return null;
+  const ratios = [];
+  for (const e of eyes) {
+    const w = Math.abs(e.b.x - e.a.x);
+    const h = Math.abs(e.bottom.y - e.top.y);
+    if (w < 0.012 || h < 0.006) return null;
+    ratios.push({
+      x:(e.iris.x - Math.min(e.a.x,e.b.x)) / w,
+      y:(e.iris.y - Math.min(e.top.y,e.bottom.y)) / h
+    });
+  }
+  const eyeMid = { x:(p(33).x+p(263).x)/2, y:(p(33).y+p(263).y)/2 };
+  const eyeWidth = Math.hypot(p(263).x-p(33).x,p(263).y-p(33).y);
+  if (eyeWidth < 0.04) return null;
+  return {
+    eyeX:(ratios[0].x+ratios[1].x)/2,
+    eyeY:(ratios[0].y+ratios[1].y)/2,
+    headX:(p(1).x-eyeMid.x)/eyeWidth,
+    headY:(p(1).y-eyeMid.y)/eyeWidth,
+    roll:Math.atan2(p(263).y-p(33).y,p(263).x-p(33).x)
+  };
+}
+
+const angleDelta = (a,b) => Math.atan2(Math.sin(a-b),Math.cos(a-b));
+const clamp01 = v => Math.max(0,Math.min(1,v));
+function scoreGaze(features, profile) {
+  if (!features || !profile) return null;
+  const headX = Math.abs(features.headX-profile.headX) / Math.max(profile.headTolX,0.045);
+  const headY = Math.abs(features.headY-profile.headY) / Math.max(profile.headTolY,0.05);
+  const roll = Math.abs(angleDelta(features.roll,profile.roll)) / 0.22;
+  const eyeX = Math.abs(features.eyeX-profile.eyeX) / Math.max(profile.eyeTolX,0.075);
+  const eyeY = Math.abs(features.eyeY-profile.eyeY) / Math.max(profile.eyeTolY,0.09);
+  const headScore = clamp01(1-Math.max(headX,headY,roll)/2.0);
+  const eyeScore = clamp01(1-Math.max(eyeX,eyeY)/1.8);
+  return { headScore, eyeScore, eyeX, eyeY, headX, headY };
 }
 
 // --------------------------------------------------
@@ -469,6 +541,11 @@ async function start() {
       "Loading your calibration profile...";
 
     let calibration = loadCalibration();
+    const gazeCalibration = loadGazeCalibration();
+    if (!gazeCalibration) {
+      throw new Error("Complete Head & Eye Tracking calibration first: open gaze.html, select “Calibrate head + eyes”, then return here.");
+    }
+    const faceLm = await getFaceLandmarker();
 
     // First-time users must calibrate.
 
@@ -556,7 +633,9 @@ async function start() {
 
     sess = {
       lm,
+      faceLm,
       calibration,
+      gazeCalibration,
       stream,
       rec,
       chunks,
@@ -624,6 +703,7 @@ async function start() {
     stream?.getTracks().forEach(
       (track) => track.stop()
     );
+    if (faceLandmarker) { try { faceLandmarker.close(); } catch {} faceLandmarker = null; }
 
     el.live.srcObject = null;
     el.stage.hidden = true;
@@ -685,20 +765,16 @@ async function sample(S, t) {
     const landmarks =
       result.landmarks?.[0] || null;
 
-    const score = scoreAgainstCalibration(
-      landmarks,
-      S.calibration
-    );
+    const faceResult = S.faceLm.detectForVideo(src, timestamp);
+    const face = faceFeatures(faceResult.faceLandmarks?.[0]);
+    const postureScore = scoreAgainstCalibration(landmarks, S.calibration);
+    const gazeScore = scoreGaze(face, S.gazeCalibration);
 
-    if (
-      score !== null &&
-      Number.isFinite(score)
-    ) {
-      raw = Math.max(
-        0.001,
-        Math.min(0.999, 0.08 + 0.84 * score)
-      );
-
+    if (postureScore !== null && gazeScore !== null && Number.isFinite(postureScore)) {
+      // Head and eye direction now contribute independently. A face/eye tracking
+      // failure is unknown rather than silently treated as centered or focused.
+      const combined = 0.25 * postureScore + 0.375 * gazeScore.headScore + 0.375 * gazeScore.eyeScore;
+      raw = Math.max(0.001, Math.min(0.999, 0.08 + 0.84 * combined));
       observationKnown = true;
     }
   }
@@ -838,6 +914,8 @@ async function stop() {
   S.stream.getTracks().forEach(
     (track) => track.stop()
   );
+  try { S.faceLm.close(); } catch {}
+  faceLandmarker = null;
 
   el.live.srcObject = null;
 
@@ -1293,6 +1371,7 @@ el.recalibrate.addEventListener(
       stream?.getTracks().forEach(
         (track) => track.stop()
       );
+      if (faceLandmarker) { try { faceLandmarker.close(); } catch {} faceLandmarker = null; }
 
       el.live.srcObject = null;
       el.stage.hidden = true;
