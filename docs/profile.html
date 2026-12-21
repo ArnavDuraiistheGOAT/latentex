@@ -117,7 +117,7 @@ footer{margin-top:32px;color:var(--muted);font-size:.9rem}
 
 <script type="module">
 const KEY = "latent-calibration-v1";
-const GAZE_KEY = "latent-gaze-calibration-v1";
+const GAZE_KEY = "latent-gaze-calibration-v2";
 const $ = (id) => document.getElementById(id);
 const degrees = (radians) => Number.isFinite(radians)
   ? `${(radians * 180 / Math.PI).toFixed(1)}°`
@@ -135,7 +135,7 @@ function loadProfile() {
   let gaze = null;
   try { gaze = JSON.parse(localStorage.getItem(GAZE_KEY) || "null"); } catch {}
   show("gaze-summary", gaze && Number.isFinite(gaze.x) && Number.isFinite(gaze.y)
-    ? `Saved ${new Date(gaze.createdAt).toLocaleString()} · horizontal center ${gaze.x.toFixed(3)} · vertical center ${gaze.y.toFixed(3)} · ${gaze.sampleCount || 0} samples.`
+    ? `Saved ${new Date(gaze.createdAt).toLocaleString()} · head center (${gaze.headX.toFixed(3)}, ${gaze.headY.toFixed(3)}) · eye center (${gaze.eyeX.toFixed(3)}, ${gaze.eyeY.toFixed(3)}) · ${gaze.sampleCount || 0} samples.`
     : "No eye-gaze baseline saved on this device. Calibrate it to add your screen-gaze baseline here.");
   let profile = null;
   try {
