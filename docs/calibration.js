@@ -41,7 +41,106 @@ function features(lm) {
   return { head, shoulder, torso };
 }
 
-function collect(video, landmarker, seconds, onTick) {
+
+// Draw the pose skeleton over the live camera feed during calibration.
+function makeOverlay(video) {
+  const stage = video.closest(".stage");
+  if (!stage) return null;
+  const canvas = document.createElement("canvas");
+  canvas.setAttribute("aria-hidden", "true");
+  Object.assign(canvas.style, {
+    position: "absolute", inset: "0", width: "100%", height: "100%",
+    pointerEvents: "none", zIndex: "2", borderRadius: "10px"
+  });
+  stage.append(canvas);
+  const ctx = canvas.getContext("2d");
+  return { canvas, ctx, stage };
+}
+
+function drawPoseOverlay(video, overlay, landmarks) {
+  if (!overlay) return;
+  const { canvas, ctx } = overlay;
+  const width = video.videoWidth || 640;
+  const height = video.videoHeight || 480;
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  ctx.clearRect(0, 0, width, height);
+  if (!landmarks?.length) return;
+  const points = landmarks;
+  const visible = (i) => points[i] && (points[i].visibility ?? 1) >= 0.35;
+  const links = [[0,11],[0,12],[11,12],[11,23],[12,24],[23,24]];
+  ctx.lineWidth = Math.max(2, width / 320);
+  ctx.strokeStyle = "#36e58c";
+  ctx.fillStyle = "#ffffff";
+  for (const [a,b] of links) {
+    if (!visible(a) || !visible(b)) continue;
+    ctx.beginPath();
+    ctx.moveTo(points[a].x * width, points[a].y * height);
+    ctx.lineTo(points[b].x * width, points[b].y * height);
+    ctx.stroke();
+  }
+  for (const i of [0,11,12,23,24]) {
+    if (!visible(i)) continue;
+    ctx.beginPath();
+    ctx.arc(points[i].x * width, points[i].y * height, Math.max(4,width/100), 0, Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = "#16a765";
+    ctx.stroke();
+  }
+}
+
+function showCalibrationSummary(profile, phaseResults, parent) {
+  if (!parent) return;
+  parent.querySelector("#calibration-summary")?.remove();
+  const panel = document.createElement("section");
+  panel.id = "calibration-summary";
+  panel.setAttribute("aria-live", "polite");
+  Object.assign(panel.style, {
+    margin: "1rem 0", padding: "1rem 1.25rem",
+    border: "1px solid var(--line, #cdd7df)",
+    borderRadius: "10px", background: "var(--surface, #fff)",
+    color: "var(--ink, #16202a)"
+  });
+  const title = document.createElement("h3");
+  title.textContent = "Calibration results";
+  title.style.margin = "0 0 .5rem";
+  const note = document.createElement("p");
+  note.textContent = "Your personalized visible-posture baseline is ready. These are measured camera angles, not a focus or attention score.";
+  note.style.margin = "0 0 .75rem";
+  note.style.color = "var(--muted, #4d6073)";
+  const grid = document.createElement("div");
+  Object.assign(grid.style, { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: ".75rem" });
+  const add = (label, value, detail) => {
+    const card = document.createElement("div");
+    const strong = document.createElement("strong");
+    strong.textContent = value;
+    strong.style.display = "block";
+    strong.style.fontSize = "1.35rem";
+    const small = document.createElement("span");
+    small.textContent = label;
+    small.style.display = "block";
+    const hint = document.createElement("small");
+    hint.textContent = detail;
+    hint.style.color = "var(--muted, #4d6073)";
+    card.append(strong, small, hint);
+    grid.append(card);
+  };
+  const deg = (r) => r == null ? "Not available" : `${(r * 180 / Math.PI).toFixed(1)}°`;
+  add("Head baseline", deg(profile.headCenter), `Tolerance ±${(profile.headTolerance * 180 / Math.PI).toFixed(1)}°`);
+  add("Shoulder baseline", deg(profile.shoulderCenter), `Tolerance ±${(profile.shoulderTolerance * 180 / Math.PI).toFixed(1)}°`);
+  add("Torso baseline", deg(profile.torsoCenter), profile.torsoCenter == null ? "Hips not visible enough" : `Tolerance ±${(profile.torsoTolerance * 180 / Math.PI).toFixed(1)}°`);
+  add("Valid pose samples", String(profile.sampleCount), "Across all three phases");
+  const phase = document.createElement("p");
+  phase.textContent = phaseResults.map((p) => `${p.name}: ${p.sampleCount} samples`).join(" · ");
+  phase.style.margin = ".75rem 0 0";
+  phase.style.color = "var(--muted, #4d6073)";
+  panel.append(title, note, grid, phase);
+  parent.insertAdjacentElement("afterend", panel);
+}
+
+function collect(video, landmarker, seconds, onTick, overlay) {
   return new Promise((resolve) => {
     const samples = [];
     const started = performance.now();
@@ -51,7 +150,9 @@ function collect(video, landmarker, seconds, onTick) {
       const elapsed = (performance.now() - started) / 1000;
       try {
         const result = landmarker.detectForVideo(video, Math.round(performance.now()));
-        const f = features(result.landmarks?.[0]);
+        const pose = result.landmarks?.[0];
+        drawPoseOverlay(video, overlay, pose);
+        const f = features(pose);
         if (f) samples.push(f);
       } catch { /* A dropped frame should not end calibration. */ }
       onTick?.(clamp(elapsed / seconds, 0, 1), Math.max(0, seconds - elapsed));
@@ -109,11 +210,13 @@ export async function runCalibration(video, landmarker, statusElement) {
     { name: "Natural movement", seconds: 6, prompt: "Calibration 3/3: Make small, comfortable position adjustments, then return to normal." }
   ];
   const phaseResults = [];
+  const overlay = makeOverlay(video);
+  try {
   for (const phase of phases) {
     say(`${phase.prompt} ${phase.seconds} seconds.`);
     const samples = await collect(video, landmarker, phase.seconds, (progress, remaining) => {
       say(`${phase.prompt} ${Math.ceil(remaining)}s remaining.`);
-    });
+    }, overlay);
     const result = summarize(samples);
     if (!result) {
       throw new Error("I couldn't see your face and shoulders clearly enough. Adjust the camera and lighting, then try calibration again.");
@@ -137,8 +240,12 @@ export async function runCalibration(video, landmarker, statusElement) {
   };
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profile)); }
   catch { say("Calibration completed, but this browser could not save the profile. It will need to be recalibrated next time."); }
+  showCalibrationSummary(profile, phaseResults, overlay?.stage || video.closest(".stage"));
   say("Calibration complete. Your profile is saved on this device.");
   return profile;
+  } finally {
+    overlay?.canvas.remove();
+  }
 }
 
 // Returns null when landmarks are missing, so callers can mark the sample unknown.
