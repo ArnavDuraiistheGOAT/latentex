@@ -134,9 +134,9 @@ function setRange(id, tolerance, max) {
 function loadProfile() {
   let gaze = null;
   try { gaze = JSON.parse(localStorage.getItem(GAZE_KEY) || "null"); } catch {}
-  show("gaze-summary", gaze && Number.isFinite(gaze.x) && Number.isFinite(gaze.y)
+  show("gaze-summary", gaze && gaze.version === 2 && Number.isFinite(gaze.headX) && Number.isFinite(gaze.eyeX)
     ? `Saved ${new Date(gaze.createdAt).toLocaleString()} · head center (${gaze.headX.toFixed(3)}, ${gaze.headY.toFixed(3)}) · eye center (${gaze.eyeX.toFixed(3)}, ${gaze.eyeY.toFixed(3)}) · ${gaze.sampleCount || 0} samples.`
-    : "No eye-gaze baseline saved on this device. Calibrate it to add your screen-gaze baseline here.");
+    : "No eye-gaze baseline saved on this device. Calibrate it to add your head and eye baseline here.");
   let profile = null;
   try {
     profile = JSON.parse(localStorage.getItem(KEY) || "null");
