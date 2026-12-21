@@ -27,7 +27,7 @@ footer{margin-top:32px;color:var(--muted);font-size:.9rem}
 <body>
 <main>
   <div class="top">
-    <a href="index.html">← Latent home</a>
+    <a href="index.html">← Latent home</a> · <a href="gaze.html">Calibrate eye gaze</a>
     <span class="pill">Stored on this device</span>
   </div>
   <h1>Your profile</h1>
@@ -41,7 +41,13 @@ footer{margin-top:32px;color:var(--muted);font-size:.9rem}
     </div>
 
     <section class="card">
-      <h2>Calibration overview</h2>
+      <h2>Eye-gaze calibration</h2>
+      <p id="gaze-summary" class="muted">No eye-gaze baseline saved on this device.</p>
+      <a class="button" href="gaze.html">Open eye-gaze tracker</a>
+    </section>
+
+    <section class="card">
+      <h2>Posture calibration overview</h2>
       <p id="created" class="muted"></p>
       <div class="grid">
         <div>
@@ -111,6 +117,7 @@ footer{margin-top:32px;color:var(--muted);font-size:.9rem}
 
 <script type="module">
 const KEY = "latent-calibration-v1";
+const GAZE_KEY = "latent-gaze-calibration-v1";
 const $ = (id) => document.getElementById(id);
 const degrees = (radians) => Number.isFinite(radians)
   ? `${(radians * 180 / Math.PI).toFixed(1)}°`
@@ -125,6 +132,11 @@ function setRange(id, tolerance, max) {
 }
 
 function loadProfile() {
+  let gaze = null;
+  try { gaze = JSON.parse(localStorage.getItem(GAZE_KEY) || "null"); } catch {}
+  show("gaze-summary", gaze && Number.isFinite(gaze.x) && Number.isFinite(gaze.y)
+    ? `Saved ${new Date(gaze.createdAt).toLocaleString()} · horizontal center ${gaze.x.toFixed(3)} · vertical center ${gaze.y.toFixed(3)} · ${gaze.sampleCount || 0} samples.`
+    : "No eye-gaze baseline saved on this device. Calibrate it to add your screen-gaze baseline here.");
   let profile = null;
   try {
     profile = JSON.parse(localStorage.getItem(KEY) || "null");
