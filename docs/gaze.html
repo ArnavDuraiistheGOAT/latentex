@@ -89,7 +89,7 @@ function updateGaze(g){
  if(!baseline){$("direction").textContent="Not calibrated";$("detail").textContent="Press Calibrate screen gaze first.";return}
  const dx=g.x-baseline.x,dy=g.y-baseline.y;
  const thresholdX=Math.max(.10,baseline.toleranceX||.12),thresholdY=Math.max(.13,baseline.toleranceY||.16);
- const horizontal=Math.abs(dx)<thresholdX?"center":dx<0?"left":"right";
+ const horizontal=Math.abs(dx)<thresholdX?"center":dx<0?"right":"left";
  const vertical=Math.abs(dy)<thresholdY?"center":dy<0?"up":"down";
  const direction=[vertical,horizontal].filter(x=>x!=="center").join(" + ")||"Screen area";
  $("direction").textContent=direction;
