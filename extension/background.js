@@ -5,7 +5,9 @@ importScripts("rules.js");
 const ports = new Set();
 const BLOCK = chrome.runtime.getURL("blocked.html");
 let rules = [];
-let exerciseBase = null;\nlet paused = false;\nlet blockedCount = 0;
+let exerciseBase = null;
+let paused = false;
+let blockedCount = 0;
 
 function isExercisePage(url) {
   return !!exerciseBase && typeof url === "string" && url.startsWith(exerciseBase);
