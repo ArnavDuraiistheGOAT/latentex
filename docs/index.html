@@ -206,7 +206,9 @@ main>header.hero,main>section{transition:opacity .08s linear;will-change:opacity
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  function markWheelGesture(){
   if(gestureTimer)clearTimeout(gestureTimer);
-  gestureTimer=setTimeout(()=>{gestureTimer=null;maybeUnlock();},700);
+  // Keep the gesture locked through trackpad/mouse momentum, not just
+  // the first burst of wheel events.
+  gestureTimer=setTimeout(()=>{gestureTimer=null;maybeUnlock();},1600);
  }
  function maybeUnlock(){if(transitionDone&&!gestureTimer)locked=false;}
  const stepSize=()=>window.innerHeight||1;
@@ -241,7 +243,7 @@ main>header.hero,main>section{transition:opacity .08s linear;will-change:opacity
   if(next===currentStep)return;
   locked=true;transitionDone=false;
   window.scrollTo({top:top+next*stepSize(),behavior:reduce.matches?"auto":"smooth"});
-  window.setTimeout(()=>{transitionDone=true;maybeUnlock();render();},900);
+  window.setTimeout(()=>{transitionDone=true;maybeUnlock();render();},1100);
  }
  function onWheel(event){
   if(!inRunway())return;
