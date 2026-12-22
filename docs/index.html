@@ -280,7 +280,7 @@
 <div class="topbar"><div class="wrap">
   <b>Latent</b>
   <nav>
-    <a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="#run">Run it</a>
+    <a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="#extension">Extension</a><a href="#run">Run it</a>
     <a href="profile.html">My Profile</a><a href="gaze.html">Eye Gaze</a><a class="cta" href="session.html">Start a session</a>
   </nav>
 </div><i class="progress"></i></div>
@@ -293,7 +293,7 @@
       <p class="lede">A prototype for Latent's study timelapse app. It watches a study session on your own device and draws a timeline of when you were focused and when you weren't. Frames are read, measured, and thrown away.</p>
       <div class="actions">
         <a class="btn primary" href="session.html">Start a study session</a>
-        <a class="btn secondary" data-gh href="https://github.com/ArnavDuraiistheGOAT">View on GitHub</a>
+        <a class="btn secondary" href="#extension">Get the browser extension</a>
       </div>
     </div>
     <figure class="demo">
@@ -350,6 +350,31 @@
         <li><strong>Blurred previews</strong><span>Every frame shown in the demo is Gaussian-blurred before it is drawn.</span></li>
         <li><strong>Runs locally</strong><span>All processing happens on your device. The only download is MediaPipe's small pose model, fetched once on first use. The study session page works the same way, inside your browser.</span></li>
       </ul>
+    </div>
+  </section>
+
+
+  <section class="block" id="extension">
+    <div class="wrap cols">
+      <div class="intro">
+        <h2>Bring Latent to your browser</h2>
+        <p>Install the optional extension to apply your distraction block list on other tabs while a Latent study session is running.</p>
+        <div class="actions" style="margin-top:1.25rem">
+          <a class="btn primary" href="https://github.com/ArnavDuraiistheGOAT/latentex/archive/refs/heads/main.zip">Download extension files (.zip)</a>
+          <a class="btn secondary" href="https://github.com/ArnavDuraiistheGOAT/latentex/tree/main/extension">View extension folder</a>
+        </div>
+        <p class="note">The ZIP contains the repository. After extracting it, select the <code>extension</code> folder when your browser asks you to load an unpacked extension.</p>
+      </div>
+      <div>
+        <ol class="steps">
+          <li><div><h3>Download and extract</h3><p>Download the ZIP above, then extract it. Open the extracted <code>latentex-main</code> folder and locate its <code>extension</code> folder.</p></div></li>
+          <li><div><h3>Open your browser's extension manager</h3><p>In Chrome, visit <code>chrome://extensions</code>. In Microsoft Edge, visit <code>edge://extensions</code>.</p></div></li>
+          <li><div><h3>Enable Developer mode</h3><p>Turn on the Developer mode switch. Choose <strong>Load unpacked</strong>.</p></div></li>
+          <li><div><h3>Select the extension folder</h3><p>Choose the extracted <code>latentex-main/extension</code> folder—not the whole repository and not the ZIP file.</p></div></li>
+          <li><div><h3>Start a Latent session</h3><p>Open this website's <a href="session.html">study session</a> and allow the extension to connect. Keep the session open for site blocking to remain active.</p></div></li>
+        </ol>
+        <p class="note caveat">This is an unpacked developer extension, not a Chrome Web Store listing. Your browser may show a developer-mode notice. The extension checks tabs locally to apply your block list; review its permissions before enabling it.</p>
+      </div>
     </div>
   </section>
 
