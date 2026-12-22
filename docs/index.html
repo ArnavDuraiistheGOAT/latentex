@@ -45,7 +45,7 @@ h1 em,.section-title em{font-family:var(--serif);font-weight:400;letter-spacing:
 .ticker{border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;padding:17px 0}.hero-ticker{position:relative;margin:28px auto 0;width:100%;max-width:1120px}
 .ticker-track{display:flex;width:max-content;gap:42px;white-space:nowrap;font:10px var(--mono);letter-spacing:.13em;color:#888}
 .ticker-track span:before{content:"✳";color:#8cae43;margin-right:14px}
-section{padding:clamp(76px,9vw,110px) 0;border-bottom:1px solid var(--line);scroll-margin-top:70px}
+main>section{min-height:calc(100svh - 70px);padding:clamp(48px,7vh,82px) 0;border-bottom:1px solid var(--line);scroll-margin-top:70px;display:flex;align-items:center}main>section>.wrap{width:min(1120px,calc(100% - 48px))}#how>.wrap{width:min(1120px,calc(100% - 48px))}
 .section-head{display:flex;justify-content:space-between;gap:40px;align-items:end;margin-bottom:44px}
 .section-head>div{max-width:600px}
 .section-title{font:500 clamp(40px,6vw,68px)/.98 var(--sans);letter-spacing:-.07em;margin:13px 0 0}
@@ -86,7 +86,7 @@ summary::-webkit-details-marker{display:none}
 summary:after{content:"+";position:absolute;right:4px;top:16px;font:24px var(--serif);color:#777}
 details[open] summary:after{content:"−"}
 details p{font-size:13px;line-height:1.8;color:#777;max-width:600px;margin:0;padding:0 28px 20px 0}
-.closing{padding:120px 0;text-align:center;background:#e9ecdf;border:0}
+.closing{padding:clamp(48px,7vh,82px) 0;text-align:center;background:#e9ecdf;border:0;justify-content:center}
 .closing .section-title{font-size:clamp(50px,8vw,88px);margin:15px auto 24px}
 .closing p:not(.kicker){font-size:14px;color:#6f7169;margin:0 0 25px}
 footer{padding:25px 0;font:10px var(--mono);color:#888}
@@ -97,9 +97,11 @@ footer a{text-decoration:none;color:#666}
  .navlinks{gap:14px}.navlinks a:not(.navcta){display:none}
  .hero{min-height:calc(100svh - 70px);padding:38px 0 28px}.hero-grid{grid-template-columns:1fr;gap:36px}
  h1{font-size:clamp(56px,14vw,82px)}
- .hero{min-height:auto;padding:46px 0 34px}
+ .hero{min-height:calc(100svh - 70px);padding:38px 0 28px}
  .hero-grid{gap:22px}
  .hero-visual img{max-height:28svh;object-fit:contain}
+ main>section{min-height:calc(100svh - 70px);padding:42px 0;align-items:center}
+ main>section>.wrap,#how>.wrap{width:min(100% - 36px,600px)}
  .section-head,.split,.faq{grid-template-columns:1fr;display:grid;gap:20px}
  .section-head{align-items:start}
  .split-copy{position:static}
