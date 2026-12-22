@@ -196,8 +196,17 @@ th{color:#777!important}
   *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}
 }
 </style>
-</head><body><main>
-<div class="top"><a href="index.html">← Latent</a><span class="muted">Analytics · Stored on this device</span><a href="profile.html">Profile</a></div><p class="eyebrow">Your study patterns</p><h1>Analytics</h1><p class="muted">Explore your study patterns across sessions. These metrics describe visible behavior and tracking availability—not actual attention.</p>
+<style id="latent-app-navigation">
+.app-nav{width:min(1120px,calc(100% - 36px));margin:0 auto;padding:15px 0;display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid var(--line,#deded7);font:14px/1.2 system-ui,sans-serif}
+.app-brand{font-size:20px;font-weight:750;letter-spacing:-.07em;text-decoration:none;color:var(--ink,#171816)!important}
+.app-brand span{color:var(--accent,#a8c85c)}
+.app-nav nav{display:flex;align-items:center;gap:clamp(12px,3vw,30px);flex-wrap:wrap}
+.app-nav nav a{font-size:13px;font-weight:600;text-decoration:none;color:var(--muted,#777973)!important;padding:8px 0}
+.app-nav nav a[aria-current=page]{color:var(--ink,#171816)!important;border-bottom:2px solid var(--accent,#a8c85c)}
+.app-nav a:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+@media(max-width:520px){.app-nav{width:calc(100% - 28px);align-items:flex-start;flex-direction:column;gap:8px;padding:12px 0}.app-nav nav{width:100%;justify-content:space-between;gap:8px}.app-nav nav a{font-size:12px;padding:7px 0}}
+</style>\n</head><body><header class="app-nav"><a class="app-brand" href="index.html">latent<span>.</span></a><nav aria-label="Main navigation"><a href="index.html">Home</a><a href="session.html">Session</a><a href="analytics.html" aria-current="page">Analytics</a><a href="profile.html">Profile</a></nav></header><main>
+<p class="eyebrow">Your study patterns</p><h1>Analytics</h1><p class="muted">Explore your study patterns across sessions. These metrics describe visible behavior and tracking availability—not actual attention.</p>
 <div class="actions"><a href="session.html">Start a session →</a><button id="export">Export data</button><button id="clear" class="danger">Clear history</button></div>
 <section id="dashboard"><div class="grid">
 <article class="card"><div class="label">Sessions</div><div class="metric" id="sessions">0</div><div class="label">Saved on this device</div></article><article class="card"><div class="label">Average behavior estimate</div><div class="metric" id="average">—</div><div class="label">Classifiable session time</div></article><article class="card"><div class="label">Study time</div><div class="metric" id="studytime">0h</div><div class="label">Across saved sessions</div></article><article class="card"><div class="label">Tracking coverage</div><div class="metric" id="coverage">—</div><div class="label">Usable observations</div></article></div>
