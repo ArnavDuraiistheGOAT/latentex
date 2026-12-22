@@ -250,6 +250,7 @@ th{color:#777!important}
 @media(max-width:600px){main{padding:1.2rem 1rem 3rem}.settings-disclosure{margin-top:18px}}
 </style>\n</head>
 <body>
+<header class="app-nav"><a class="app-brand" href="index.html">latent<span>.</span></a><nav aria-label="Main navigation"><a href="index.html">Home</a><a href="session.html" aria-current="page">Session</a><a href="analytics.html">Analytics</a><a href="profile.html">Profile</a></nav></header>
 <main>
 
   <h1>Study session</h1>
@@ -259,7 +260,9 @@ th{color:#777!important}
     and blink analysis happen locally in this browser.
   </p>
 
-  <section>
+  <details class="settings-disclosure">
+    <summary>Blocked-site settings <span class="muted">· optional</span></summary>
+    <section>
     <h2>Blocked sites and pages</h2>
     <p class="muted">Enter one site or page per line. Examples: reddit.com or youtube.com/shorts.</p>
     <textarea id="blocklist" rows="4" placeholder="youtube.com/shorts&#10;reddit.com" aria-label="Blocked websites"></textarea>
@@ -269,7 +272,8 @@ th{color:#777!important}
       <button type="button" class="chip" data-add="tiktok.com">+ TikTok</button>
       <button type="button" class="chip" data-add="facebook.com/reel|facebook.com/reels">+ Facebook Reels</button>
     </div>
-  </section>
+    </section>
+  </details>
   <p id="exstatus" class="muted" role="status" aria-live="polite"></p>
 
   <section id="calibration-help" class="calibration-help" hidden>
