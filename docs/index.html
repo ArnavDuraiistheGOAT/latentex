@@ -173,4 +173,39 @@ footer a{text-decoration:none;color:#666}
 </main>
 <footer><div class="wrap footer-inner"><span>© 2026 Latent · An independent prototype.</span><span><a href="analytics.html">Analytics</a> · <a href="profile.html">Profile</a> · <a href="gaze.html">Eye calibration</a> · <a href="https://github.com/ArnavDuraiistheGOAT/latentex">Source on GitHub</a></span></div></footer>
 
+
+<style>
+/* Fade each page panel away as it leaves the viewport; layout remains normal-flow. */
+main>header.hero,main>section{transition:opacity .08s linear;will-change:opacity}
+@media(prefers-reduced-motion:reduce){main>header.hero,main>section{opacity:1!important;transition:none!important;will-change:auto}}
+</style>
+<script>
+(() => {
+  const panels = [...document.querySelectorAll("main>header.hero,main>section")];
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let frame = 0;
+  const update = () => {
+    frame = 0;
+    if (reduced.matches) {
+      panels.forEach(panel => panel.style.opacity = "1");
+      return;
+    }
+    const vh = window.innerHeight || 1;
+    panels.forEach(panel => {
+      const bottom = panel.getBoundingClientRect().bottom;
+      // Keep a panel fully visible until its lower edge approaches the top.
+      // It then fades completely before the next panel occupies the viewport.
+      const opacity = Math.max(0, Math.min(1, bottom / (vh * 0.42)));
+      panel.style.opacity = String(opacity);
+    });
+  };
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(update);
+  };
+  window.addEventListener("scroll", schedule, {passive:true});
+  window.addEventListener("resize", schedule);
+  reduced.addEventListener?.("change", schedule);
+  update();
+})();
+</script>
 </body></html>
