@@ -226,7 +226,16 @@ th{color:#777!important}
   *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}
 }
 </style>
-</head>
+<style id="latent-app-navigation">
+.app-nav{width:min(1120px,calc(100% - 36px));margin:0 auto;padding:15px 0;display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid var(--line,#deded7);font:14px/1.2 system-ui,sans-serif}
+.app-brand{font-size:20px;font-weight:750;letter-spacing:-.07em;text-decoration:none;color:var(--ink,#171816)!important}
+.app-brand span{color:var(--accent,#a8c85c)}
+.app-nav nav{display:flex;align-items:center;gap:clamp(12px,3vw,30px);flex-wrap:wrap}
+.app-nav nav a{font-size:13px;font-weight:600;text-decoration:none;color:var(--muted,#777973)!important;padding:8px 0}
+.app-nav nav a[aria-current=page]{color:var(--ink,#171816)!important;border-bottom:2px solid var(--accent,#a8c85c)}
+.app-nav a:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+@media(max-width:520px){.app-nav{width:calc(100% - 28px);align-items:flex-start;flex-direction:column;gap:8px;padding:12px 0}.app-nav nav{width:100%;justify-content:space-between;gap:8px}.app-nav nav a{font-size:12px;padding:7px 0}}
+</style>\n</head>
 <body>
 <main>
   <div class="top">
