@@ -63,15 +63,18 @@ section{padding:110px 0;border-bottom:1px solid var(--line)}
 .section-head>div{max-width:600px}
 .section-title{font:500 clamp(40px,6vw,68px)/.98 var(--sans);letter-spacing:-.07em;margin:13px 0 0}
 .section-intro{max-width:330px;font-size:14px;line-height:1.8;color:#777;margin:0}
+#story-stage>section#how{background:#e8e7e1}
+#how .section-intro{color:#62645e}
 .horizontal-wrap{position:relative}
-.horizontal-track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:4px 2px 22px}
-.feature-card{min-height:330px;background:var(--white);border:1px solid var(--line);padding:27px;display:flex;flex-direction:column;justify-content:space-between}
-.feature-card:nth-child(2){background:#e9ecdf}
-.feature-card:nth-child(3){background:#e9e8e3}
-.card-top{display:flex;justify-content:space-between;font:11px var(--mono);color:#777}
-.card-mark{width:44px;height:44px;border:1px solid #bfc0b6;border-radius:50%;display:grid;place-items:center;font:22px var(--serif)}
-.feature-card h3{font:500 34px/.98 var(--sans);letter-spacing:-.055em;margin:0 0 12px}
-.feature-card p{font-size:13px;line-height:1.75;color:#696b65;margin:0;max-width:290px}
+.horizontal-track{display:block;padding:0;margin-top:8px}
+.feature-card{min-height:0;background:transparent!important;border:0;border-top:1px solid #c9c9c0;padding:19px 4px;display:grid;grid-template-columns:70px minmax(180px,.72fr) 1fr;gap:24px;align-items:center}
+.feature-card:last-child{border-bottom:1px solid #c9c9c0}
+.card-top{display:contents;font:11px var(--mono);color:#6f716a}
+.card-top>span:first-child{grid-column:1;grid-row:1;font:11px var(--mono);color:#6f716a}
+.card-mark{display:none}
+.feature-card>div:last-child{display:contents}
+.feature-card h3{grid-column:2;grid-row:1;font:500 clamp(23px,3vw,34px)/1.02 var(--sans);letter-spacing:-.055em;margin:0}
+.feature-card p{grid-column:3;grid-row:1;font-size:13px;line-height:1.75;color:#62645e;margin:0;max-width:470px}
 .scroll-hint{display:none}
 .scroll-hint span:last-child{color:#555}
 .split{display:grid;grid-template-columns:.85fr 1.15fr;gap:90px;align-items:start}
@@ -118,8 +121,10 @@ footer a{text-decoration:none;color:#666}
  .section-head,.split,.faq{grid-template-columns:1fr;display:grid;gap:20px}
  .section-head{align-items:start}
  .split-copy{position:static}
- .horizontal-track{grid-template-columns:1fr}
- .feature-card{min-height:330px}
+ .feature-card{grid-template-columns:48px 1fr;gap:8px 16px;padding:17px 2px}
+ .card-top>span:first-child{grid-column:1;grid-row:1 / span 2;align-self:start;padding-top:4px}
+ .feature-card h3{grid-column:2;grid-row:1;font-size:27px}
+ .feature-card p{grid-column:2;grid-row:2;max-width:100%;margin-top:3px}
  .closing{padding:85px 0}
  .footer-inner{flex-direction:column}
 }
@@ -147,11 +152,11 @@ footer a{text-decoration:none;color:#666}
 
 <section id="how"><div class="wrap">
 <div class="section-head"><div><p class="kicker">01 / THE EXPERIENCE</p><h2 class="section-title">A clearer view<br>of your <em>work.</em></h2></div><p class="section-intro">Scroll through each part of the process to understand your study routine.</p></div>
-<div class="horizontal-wrap"><div class="horizontal-track" tabindex="0" aria-label="Latent features; scroll horizontally">
-<article class="feature-card"><div class="card-top"><span>01 — CALIBRATE</span><span class="card-mark">◎</span></div><div><h3>Start with<br>your baseline.</h3><p>Set a personal reference for posture and gaze. Latent compares later observations with your own starting point.</p></div></article>
-<article class="feature-card"><div class="card-top"><span>02 — OBSERVE</span><span class="card-mark">⌁</span></div><div><h3>Notice the<br>small signals.</h3><p>See estimates from posture, head position, and eye direction while you work. They describe visible behavior—not your thoughts.</p></div></article>
-<article class="feature-card"><div class="card-top"><span>03 — REVIEW</span><span class="card-mark">↗</span></div><div><h3>Learn from<br>your sessions.</h3><p>Review session timelines and history to notice patterns over time, rather than judging a single moment.</p></div></article>
-</div><div class="scroll-hint"><span>Scroll to explore</span><span>Drag · Trackpad · Shift + wheel →</span></div></div>
+<div class="horizontal-wrap"><div class="horizontal-track" aria-label="How Latent works">
+<article class="feature-card"><div class="card-top"><span>01</span></div><div><h3>Calibrate to your baseline.</h3><p>Set a personal reference for posture and gaze. Latent compares later observations with your own starting point.</p></div></article>
+<article class="feature-card"><div class="card-top"><span>02</span></div><div><h3>Notice the small signals.</h3><p>See estimates from posture, head position, and eye direction while you work. They describe visible behavior—not your thoughts.</p></div></article>
+<article class="feature-card"><div class="card-top"><span>03</span></div><div><h3>Learn from your sessions.</h3><p>Review session timelines and history to notice patterns over time, rather than judging a single moment.</p></div></article>
+</div></div>
 </div></section>
 <section id="privacy"><div class="wrap split">
 <div class="split-copy"><p class="kicker">02 / PRIVACY</p><h2 class="section-title">Your camera.<br><em>Your control.</em></h2><p>Latent is designed around local processing. Your study environment should stay yours.</p></div>
