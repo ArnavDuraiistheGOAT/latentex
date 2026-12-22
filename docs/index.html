@@ -111,13 +111,12 @@ footer a{text-decoration:none;color:#666}
  .hero{min-height:calc(100svh - 70px);padding:38px 0 28px}.hero-grid{grid-template-columns:1fr;gap:36px}
  h1{font-size:clamp(56px,14vw,82px)}
  #story-runway{height:600svh}
- #story-stage{height:calc(100svh - 62px);top:62px}
+ #story-stage{height:calc(100svh - 70px);top:70px}
  #story-stage>header.hero,#story-stage>section{padding:34px 0}
  #story-stage>header.hero{padding:24px 0}
  #story-stage>section>.wrap{width:min(100% - 36px,600px)}
  #story-stage>.hero .hero-grid{width:min(100% - 36px,600px);gap:22px}
  #story-stage .hero-visual img{max-height:28svh;object-fit:contain}
- #story-stage .feature-card{min-height:220px}
  .section-head,.split,.faq{grid-template-columns:1fr;display:grid;gap:20px}
  .section-head{align-items:start}
  .split-copy{position:static}
@@ -255,12 +254,25 @@ main>header.hero,main>section{transition:opacity .08s linear;will-change:opacity
  }
  window.addEventListener("wheel",onWheel,{passive:false,capture:true});
  stage.addEventListener("touchstart",event=>{if(inRunway())touchY=event.touches[0]?.clientY??null;},{passive:true});
- stage.addEventListener("touchmove",event=>{if(touchY!==null&&inRunway())event.preventDefault();},{passive:false});
+ function panelAtTouchEdge(direction){
+  const panel=panels[targetStep];
+  if(!panel)return true;
+  const atTop=panel.scrollTop<=2;
+  const atBottom=panel.scrollTop+panel.clientHeight>=panel.scrollHeight-2;
+  return direction>0?atBottom:atTop;
+ }
+ stage.addEventListener("touchmove",event=>{
+  if(touchY===null||!inRunway())return;
+  const currentY=event.touches[0]?.clientY??touchY;
+  const delta=touchY-currentY;
+  if(Math.abs(delta)>8&&panelAtTouchEdge(delta>0?1:-1))event.preventDefault();
+ },{passive:false});
  stage.addEventListener("touchend",event=>{
   if(touchY===null)return;
   const delta=touchY-(event.changedTouches[0]?.clientY??touchY);touchY=null;
   if(Math.abs(delta)<35||locked)return;
-  go(delta>0?1:-1);
+  const direction=delta>0?1:-1;
+  if(panelAtTouchEdge(direction))go(direction);
  },{passive:true});
  window.addEventListener("keydown",event=>{
   if(!inRunway())return;
