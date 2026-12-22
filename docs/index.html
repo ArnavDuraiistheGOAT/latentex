@@ -201,25 +201,15 @@ main>header.hero,main>section{transition:opacity .08s linear;will-change:opacity
  main.insertBefore(runway,panels[0]);runway.appendChild(stage);
  panels.forEach((panel,index)=>{stage.appendChild(panel);panel.dataset.storyIndex=String(index);});
  const reduce=window.matchMedia("(prefers-reduced-motion: reduce)");
- let raf=0,locked=false,currentStep=0,touchY=null;
- let gestureTimer=null,transitionDone=true;
+ let raf=0,locked=false,transitionDone=true,targetStep=0,touchY=null;
+ let quietTimer=null,transitionTimer=null;
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
- function markWheelGesture(){
-  if(gestureTimer)clearTimeout(gestureTimer);
-  // Keep the gesture locked through trackpad/mouse momentum, not just
-  // the first burst of wheel events.
-  gestureTimer=setTimeout(()=>{gestureTimer=null;maybeUnlock();},1600);
- }
- function maybeUnlock(){if(transitionDone&&!gestureTimer)locked=false;}
  const stepSize=()=>window.innerHeight||1;
- function inRunway(){
-  const top=runway.getBoundingClientRect().top+window.scrollY;
-  const y=window.scrollY;
-  return y>=top-2&&y<top+runway.offsetHeight-window.innerHeight+stepSize();
- }
+ const runwayTop=()=>runway.getBoundingClientRect().top+window.scrollY;
+ const inRunway=()=>{const y=window.scrollY,top=runwayTop();return y>=top-3&&y<top+runway.offsetHeight-stepSize()+stepSize()+3;};
  function render(){
   raf=0;
-  const top=runway.getBoundingClientRect().top+window.scrollY;
+  const top=runwayTop();
   const progress=clamp((window.scrollY-top)/stepSize(),0,panels.length-1);
   const active=Math.min(panels.length-1,Math.floor(progress));
   const blend=progress-active;
@@ -228,48 +218,75 @@ main>header.hero,main>section{transition:opacity .08s linear;will-change:opacity
    if(index===active){opacity=1-blend;y=0;}
    else if(index===active+1){opacity=blend;y=34*(1-blend);}
    else if(index<active){y=-28;}
-   if(reduce.matches){opacity=index===Math.round(progress)?1:0;y=0;}
+   if(reduce.matches){opacity=index===targetStep?1:0;y=0;}
    panel.style.opacity=String(opacity);
    panel.style.transform="translateY("+y+"px)";
    panel.style.visibility=opacity>0.005?"visible":"hidden";
    panel.style.pointerEvents=opacity>0.98?"auto":"none";
   });
-  currentStep=Math.round(progress);
  }
  function schedule(){if(!raf)raf=requestAnimationFrame(render);}
+ function clearTimers(){if(quietTimer)clearTimeout(quietTimer);if(transitionTimer)clearTimeout(transitionTimer);quietTimer=null;transitionTimer=null;}
+ function unlockWhenReady(){if(transitionDone&&!quietTimer)locked=false;}
+ function noteWheelActivity(){
+  if(quietTimer)clearTimeout(quietTimer);
+  quietTimer=setTimeout(()=>{quietTimer=null;unlockWhenReady();},850);
+ }
  function go(direction){
-  const top=runway.getBoundingClientRect().top+window.scrollY;
-  const next=clamp(currentStep+direction,0,panels.length-1);
-  if(next===currentStep)return;
-  locked=true;transitionDone=false;
-  window.scrollTo({top:top+next*stepSize(),behavior:reduce.matches?"auto":"smooth"});
-  window.setTimeout(()=>{transitionDone=true;maybeUnlock();render();},1100);
+  const next=clamp(targetStep+direction,0,panels.length-1);
+  if(next===targetStep)return;
+  targetStep=next;locked=true;transitionDone=false;
+  clearTimers();
+  window.scrollTo({top:runwayTop()+targetStep*stepSize(),behavior:reduce.matches?"auto":"smooth"});
+  transitionTimer=setTimeout(()=>{transitionDone=true;unlockWhenReady();schedule();},900);
  }
  function onWheel(event){
   if(!inRunway())return;
-  if(Math.abs(event.deltaY)<18)return;
   event.preventDefault();
-  if(locked){markWheelGesture();return;}
-  markWheelGesture();
+  if(Math.abs(event.deltaY)<12)return;
+  if(locked){noteWheelActivity();return;}
+  noteWheelActivity();
   go(event.deltaY>0?1:-1);
  }
- window.addEventListener("wheel",onWheel,{passive:false});
- stage.addEventListener("touchstart",event=>{touchY=event.touches[0]?.clientY??null;},{passive:true});
+ window.addEventListener("wheel",onWheel,{passive:false,capture:true});
+ stage.addEventListener("touchstart",event=>{if(inRunway())touchY=event.touches[0]?.clientY??null;},{passive:true});
+ stage.addEventListener("touchmove",event=>{if(touchY!==null&&inRunway())event.preventDefault();},{passive:false});
  stage.addEventListener("touchend",event=>{
-  if(touchY===null||!inRunway())return;
+  if(touchY===null)return;
   const delta=touchY-(event.changedTouches[0]?.clientY??touchY);touchY=null;
   if(Math.abs(delta)<35||locked)return;
   go(delta>0?1:-1);
  },{passive:true});
  window.addEventListener("keydown",event=>{
-  if(!inRunway()||locked)return;
-  if(["ArrowDown","PageDown"," "].includes(event.key)){event.preventDefault();go(1);}
-  else if(["ArrowUp","PageUp"].includes(event.key)){event.preventDefault();go(-1);}
+  if(!inRunway())return;
+  if(["ArrowDown","PageDown"," ","ArrowUp","PageUp","Home","End"].includes(event.key))event.preventDefault();
+  if(locked)return;
+  if(["ArrowDown","PageDown"," "].includes(event.key))go(1);
+  else if(["ArrowUp","PageUp"].includes(event.key))go(-1);
+  else if(event.key==="Home")go(-targetStep);
+  else if(event.key==="End")go(panels.length-1-targetStep);
  });
- window.addEventListener("scroll",schedule,{passive:true});
- window.addEventListener("resize",schedule);
- reduce.addEventListener?.("change",schedule);
- runway.style.height=(panels.length*100)+"svh";
+ // If the user drags the scrollbar or another script changes scroll position,
+ // snap back to the current panel instead of allowing a free scroll through the page.
+ let correcting=false;
+ window.addEventListener("scroll",()=>{
+  if(!locked&&inRunway()){
+   const expected=runwayTop()+targetStep*stepSize();
+   if(Math.abs(window.scrollY-expected)>Math.max(24,stepSize()*.08)){
+    correcting=true;
+    window.scrollTo({top:expected,behavior:"auto"});
+    requestAnimationFrame(()=>{correcting=false;});
+   }
+  }
+  schedule();
+ },{passive:true});
+ window.addEventListener("resize",()=>{
+  if(inRunway())window.scrollTo({top:runwayTop()+targetStep*stepSize(),behavior:"auto"});
+  schedule();
+ });
+ runway.style.height=((panels.length+1)*100)+"svh";
+ window.scrollTo({top:runwayTop(),behavior:"auto"});
+ targetStep=0;
  render();
 })();
 </script>
