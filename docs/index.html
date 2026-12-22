@@ -171,7 +171,55 @@ footer a{text-decoration:none;color:#666}
  .horizontal-scroll-hint{font-size:10px}
 }
 
-</style>
+
+/* Step-by-step vertical progression: finish the inner sequence before moving on. */
+.horizontal-track,.extension-steps{
+ display:flex;flex-direction:column;gap:12px;
+ height:clamp(260px,42svh,390px);
+ overflow-x:hidden;overflow-y:auto;
+ padding:2px 8px 2px 2px;margin:18px 0 0;
+ scroll-snap-type:y mandatory;scroll-padding:2px;
+ overscroll-behavior-y:auto;-webkit-overflow-scrolling:touch;
+ scrollbar-width:thin;scrollbar-color:#b9b9ae transparent;
+}
+.horizontal-track::-webkit-scrollbar,.extension-steps::-webkit-scrollbar{width:5px;height:auto}
+.horizontal-track::-webkit-scrollbar-thumb,.extension-steps::-webkit-scrollbar-thumb{background:#b9b9ae;border-radius:10px}
+.feature-card{
+ flex:0 0 100%;width:100%;min-height:0;
+ display:grid;grid-template-columns:54px 1fr;align-items:center;
+ gap:12px;padding:22px;border:1px solid #c9c9c0!important;
+ border-radius:4px;background:rgba(255,255,255,.22)!important;
+ scroll-snap-align:start;scroll-snap-stop:always;
+}
+.card-top{display:block;font:11px var(--mono);color:#6f716a}
+.card-top>span:first-child{display:block}
+.feature-card>div:last-child{display:block}
+.feature-card h3{font-size:clamp(22px,2.4vw,29px);line-height:1.05;margin:0 0 12px}
+.feature-card p{font-size:13px;line-height:1.7;color:#62645e;margin:0;max-width:560px}
+.horizontal-scroll-hint{justify-content:flex-end;margin:8px 2px 0}
+.horizontal-scroll-hint span{transform:rotate(90deg)}
+.extension-steps{height:clamp(300px,52svh,470px);margin:0}
+.extension-steps li{
+ counter-increment:step;flex:0 0 100%;width:100%;min-height:0;
+ display:grid;grid-template-columns:38px 1fr;align-items:center;gap:14px;
+ padding:20px;border:1px solid var(--line);border-radius:4px;
+ background:rgba(255,255,255,.42);scroll-snap-align:start;scroll-snap-stop:always;
+}
+.extension-steps li:before{content:"0" counter(step);font:11px var(--mono);color:#999;padding:0}
+.extension-steps li>div{align-self:center}
+.extension-steps h3{font-size:16px;margin:0 0 7px}
+.extension-steps p{font-size:13px;line-height:1.7;color:#777;margin:0}
+.extension-scroll-hint{margin-top:8px}
+@media(max-width:760px){
+ #how .horizontal-track{height:clamp(230px,36svh,310px);margin-top:12px}
+ #how .feature-card{flex-basis:100%;width:100%;min-height:0;padding:18px;grid-template-columns:34px 1fr}
+ #how .feature-card h3{font-size:clamp(21px,5.4vw,25px);line-height:1.04}
+ #how .feature-card p{font-size:12px;line-height:1.5}
+ .extension-steps{height:clamp(280px,44svh,390px)}
+ .extension-steps li{flex-basis:100%;width:100%;min-height:0}
+ .horizontal-scroll-hint{font-size:10px}
+}
+\n</style>
 </head>
 <body>
 <header class="topbar"><div class="wrap nav">
@@ -193,12 +241,12 @@ footer a{text-decoration:none;color:#666}
 </div><div class="ticker hero-ticker" aria-label="Latent features"><div class="wrap"><div class="ticker-track"><span>CALIBRATE TO YOUR BASELINE</span><span>NOTICE YOUR PATTERNS</span><span>REVIEW YOUR SESSIONS</span><span>YOUR DATA STAYS ON YOUR DEVICE</span></div></div></div></header>
 
 <section id="how"><div class="wrap">
-<div class="section-head"><div><p class="kicker">01 / THE EXPERIENCE</p><h2 class="section-title">A clearer view<br>of your <em>work.</em></h2></div><p class="section-intro">Move horizontally through each stage of the process.</p></div>
-<div class="horizontal-wrap"><div class="horizontal-track" role="region" aria-label="How Latent works — horizontal steps" tabindex="0">
+<div class="section-head"><div><p class="kicker">01 / THE EXPERIENCE</p><h2 class="section-title">A clearer view<br>of your <em>work.</em></h2></div><p class="section-intro">Scroll down to move through each stage.</p></div>
+<div class="horizontal-wrap"><div class="horizontal-track" role="region" aria-label="How Latent works — vertical steps" tabindex="0">
 <article class="feature-card"><div class="card-top"><span>01</span></div><div><h3>Calibrate to your baseline.</h3><p>Set a personal reference for posture and gaze. Latent compares later observations with your own starting point.</p></div></article>
 <article class="feature-card"><div class="card-top"><span>02</span></div><div><h3>Notice the small signals.</h3><p>See estimates from posture, head position, and eye direction while you work. They describe visible behavior—not your thoughts.</p></div></article>
 <article class="feature-card"><div class="card-top"><span>03</span></div><div><h3>Learn from your sessions.</h3><p>Review session timelines and history to notice patterns over time, rather than judging a single moment.</p></div></article>
-</div><p class="horizontal-scroll-hint">Scroll or swipe sideways to explore <span aria-hidden="true">→</span></p></div>
+</div><p class="horizontal-scroll-hint">Scroll down to explore <span aria-hidden="true">→</span></p></div>
 </div></section>
 <section id="privacy"><div class="wrap split">
 <div class="split-copy"><p class="kicker">02 / PRIVACY</p><h2 class="section-title">Your camera.<br><em>Your control.</em></h2><p>Latent is designed around local processing. Your study environment should stay yours.</p></div>
@@ -218,7 +266,7 @@ footer a{text-decoration:none;color:#666}
 <li><div><h3>Open extension settings</h3><p>In Chrome, visit <code>chrome://extensions</code>. In Edge, visit <code>edge://extensions</code>.</p></div></li>
 <li><div><h3>Load the extension</h3><p>Enable Developer mode, choose <strong>Load unpacked</strong>, and select the extracted <code>extension</code> folder.</p></div></li>
 <li><div><h3>Connect a session</h3><p>Open Latent's <a href="session.html">study session</a>. Site blocking is active only while the session is connected.</p></div></li>
-</ol><p class="horizontal-scroll-hint extension-scroll-hint">Scroll or swipe sideways to view each step <span aria-hidden="true">→</span></p>
+</ol><p class="horizontal-scroll-hint extension-scroll-hint">Scroll down to view each step <span aria-hidden="true">→</span></p>
 </div></section>
 <section id="questions"><div class="wrap faq">
 <div><p class="kicker">04 / QUESTIONS</p><h2 class="section-title">A few<br><em>details.</em></h2></div>
