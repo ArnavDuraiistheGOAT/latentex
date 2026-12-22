@@ -1,732 +1,168 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Latent Active Focus Classifier</title>
-<meta name="description" content="An on-device, privacy-first prototype that turns a study timelapse into a focus timeline without keeping a single frame.">
+<meta name="theme-color" content="#f6f5f1">
+<title>Latent — Your best focus starts here.</title>
+<meta name="description" content="A private, browser-based study companion that helps you understand your posture, gaze, and study patterns.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #eef2f5;
-    --surface: #ffffff;
-    --ink: #16202a;
-    --muted: #4d6073;
-    --line: #cdd7df;
-    --link: #1f5f8f;
-    --focus: #2e9e4f;
-    --idle: #c0392b;
-    --code-bg: #16202a;
-    --code-ink: #e6edf2;
-    --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
-    --body: "Public Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
-    color-scheme: light;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0f161c;
-      --surface: #1a242d;
-      --ink: #e8eef3;
-      --muted: #9db0c1;
-      --line: #2b3945;
-      --link: #7fb9e6;
-      --focus: #4fbf72;
-      --code-bg: #0a1015;
-      --code-ink: #dbe5ec;
-      color-scheme: dark;
-    }
-  }
-
-  *, *::before, *::after { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: var(--body);
-    font-size: 1.0625rem;
-    line-height: 1.6;
-  }
-  a { color: var(--link); text-underline-offset: 0.18em; }
-  a:focus-visible, .btn:focus-visible {
-    outline: 3px solid var(--link);
-    outline-offset: 3px;
-    border-radius: 4px;
-  }
-
-  .wrap { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem; }
-
-  /* Hero */
-  .hero { padding: clamp(2.5rem, 7vw, 5.5rem) 0 clamp(2.5rem, 6vw, 4.5rem); }
-  .hero .wrap {
-    display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-    gap: clamp(2rem, 5vw, 4.5rem);
-    align-items: center;
-  }
-  .site-name { font-family: var(--display); font-weight: 500; font-size: 1rem; color: var(--muted); margin: 0 0 1.25rem; }
-  h1 {
-    font-family: var(--display);
-    font-weight: 700;
-    font-size: clamp(2.4rem, 5.4vw, 4rem);
-    line-height: 1.04;
-    letter-spacing: -0.025em;
-    margin: 0 0 1.25rem;
-    text-wrap: balance;
-  }
-  .lede { font-size: 1.2rem; max-width: 34rem; margin: 0 0 1.75rem; color: var(--ink); }
-  .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-  .btn {
-    display: inline-block;
-    font-weight: 600;
-    text-decoration: none;
-    padding: 0.7rem 1.25rem;
-    border-radius: 6px;
-    border: 2px solid var(--ink);
-  }
-  .btn.primary { background: var(--ink); color: var(--bg); }
-  .btn.secondary { color: var(--ink); }
-  .btn:hover { background: var(--link); border-color: var(--link); color: var(--bg); }
-
-  .demo { margin: 0; }
-  .demo .frame {
-    background: #fff;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    overflow: hidden;
-    box-shadow: 0 18px 40px -22px rgba(10, 25, 40, 0.45);
-  }
-  .demo img { display: block; width: 100%; height: auto; }
-  .demo figcaption { font-size: 0.9rem; color: var(--muted); margin-top: 0.75rem; max-width: 30rem; }
-
-  /* Sections */
-  section.block { padding: clamp(2.5rem, 6vw, 4rem) 0; border-top: 1px solid var(--line); }
-  h2 {
-    font-family: var(--display);
-    font-weight: 700;
-    font-size: clamp(1.6rem, 3.2vw, 2.2rem);
-    line-height: 1.15;
-    letter-spacing: -0.015em;
-    margin: 0 0 1.5rem;
-  }
-  .cols { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.5fr); gap: clamp(1.5rem, 5vw, 4rem); }
-  .cols > .intro p { margin: 0; color: var(--muted); max-width: 24rem; }
-
-  ol.steps { list-style: none; counter-reset: step; margin: 0; padding: 0; max-width: 40rem; }
-  ol.steps li {
-    counter-increment: step;
-    display: grid;
-    grid-template-columns: 2.5rem 1fr;
-    padding: 1rem 0;
-    border-bottom: 1px solid var(--line);
-  }
-  ol.steps li:first-child { padding-top: 0; }
-  ol.steps li::before {
-    content: counter(step);
-    font-family: var(--display);
-    font-weight: 700;
-    font-size: 1.5rem;
-    line-height: 1.2;
-    color: var(--muted);
-  }
-  ol.steps h3 { font-family: var(--display); font-size: 1.15rem; margin: 0 0 0.2rem; line-height: 1.3; }
-  ol.steps p { margin: 0; color: var(--muted); }
-  code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.9em; }
-  p code, li code { background: color-mix(in srgb, var(--line) 55%, transparent); padding: 0.1em 0.35em; border-radius: 4px; }
-
-  ul.facts { margin: 0; padding: 0; list-style: none; max-width: 40rem; }
-  ul.facts li { padding: 0.9rem 0 0.9rem 1.25rem; border-left: 3px solid var(--focus); margin-bottom: 1rem; }
-  ul.facts strong { display: block; font-family: var(--display); font-size: 1.1rem; margin-bottom: 0.15rem; }
-  ul.facts span { color: var(--muted); }
-
-  pre {
-    background: var(--code-bg);
-    color: var(--code-ink);
-    padding: 1.25rem 1.4rem;
-    border-radius: 8px;
-    overflow-x: auto;
-    margin: 0 0 1rem;
-    max-width: 40rem;
-    line-height: 1.55;
-  }
-  .note { color: var(--muted); max-width: 40rem; margin: 0.75rem 0 0.75rem; }
-
-  .cols > .intro p + p { margin-top: 1rem; }
-  .tool input[type=file] { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  .tool .btn { cursor: pointer; font: inherit; font-weight: 600; background: none; }
-  .tool .btn.primary { background: var(--ink); }
-  .tool .btn[disabled] { opacity: .5; cursor: not-allowed; }
-  [hidden] { display: none !important; }
-  .tool input:focus-visible + .note, .tool input:focus-visible ~ .btn { outline: 3px solid var(--link); }
-  .tool canvas { display: block; width: 100%; max-width: 40rem; height: auto; margin: 0.75rem 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-  .caveat { border-left: 3px solid var(--idle); padding-left: 0.9rem; }
-
-  footer { border-top: 1px solid var(--line); padding: 2rem 0 3rem; color: var(--muted); font-size: 0.95rem; }
-
-  @media (max-width: 52rem) {
-    .hero .wrap, .cols { grid-template-columns: minmax(0, 1fr); }
-    .demo { max-width: 26rem; }
-  }
-
-  /* ---- Scroll effects ---- */
-  html { scroll-behavior: smooth; scroll-padding-top: 4.5rem; }
-  .topbar { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-            background: color-mix(in srgb, var(--bg) 80%, transparent); border-bottom: 1px solid var(--line); }
-  .topbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: .7rem; padding-bottom: .7rem; }
-  .topbar b { font-family: var(--display); font-size: 1.05rem; }
-  .topbar nav { display: flex; gap: 1.25rem; align-items: center; font-size: .95rem; }
-  .topbar nav a { color: var(--muted); text-decoration: none; }
-  .topbar nav a:hover { color: var(--ink); }
-  .topbar nav a.cta { color: var(--bg); background: var(--ink); padding: .4rem .9rem; border-radius: 6px; font-weight: 600; }
-  .topbar nav a.cta:hover { background: var(--link); }
-
-  .marquee { overflow: hidden; display: grid; gap: .7rem; padding: 1rem 0; border-top: 1px solid var(--line);
-             -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-             mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
-  .track { display: flex; gap: .7rem; width: max-content; }
-  .track.on { animation: slide 40s linear infinite; }
-  .track.rev.on { animation-direction: reverse; animation-duration: 52s; }
-  .marquee:hover .track { animation-play-state: paused; }
-  @keyframes slide { to { transform: translateX(calc(-50% - .35rem)); } }
-  .chip { white-space: nowrap; padding: .35rem .95rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: .95rem; }
-  .chip.bad { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .88rem; color: var(--muted);
-              text-decoration: line-through; text-decoration-color: var(--idle); text-decoration-thickness: 2px; }
-  .chip.good { font-family: var(--display); font-weight: 700; border-color: var(--focus); }
-
-  @media (min-width: 52.01rem) { .cols > .intro { position: sticky; top: 5.5rem; align-self: start; } }
-
-  .story-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(1.5rem, 5vw, 4rem); align-items: start; }
-  .stage { position: sticky; top: 5.5rem; max-width: 30rem; }
-  .stage-card { position: relative; overflow: hidden; border-radius: 12px; border: 1px solid var(--line); background: #fff;
-                box-shadow: 0 18px 40px -22px rgba(10, 25, 40, .45); }
-  .stage-card img { display: block; width: 100%; height: auto; }
-  .spot { position: absolute; top: var(--t); left: var(--l); width: var(--w); height: var(--h); border-radius: 8px;
-          outline: 3px solid var(--focus); box-shadow: 0 0 0 999px rgba(10, 20, 30, .6);
-          transition: top .55s cubic-bezier(.2, .8, .2, 1), left .55s cubic-bezier(.2, .8, .2, 1), width .55s cubic-bezier(.2, .8, .2, 1), height .55s cubic-bezier(.2, .8, .2, 1); }
-  .stage[data-step="1"] { --t: 7%;    --l: 8%; --w: 89%; --h: 44%; }
-  .stage[data-step="2"] { --t: 14%;   --l: 33%; --w: 38%; --h: 32%; }
-  .stage[data-step="3"] { --t: 56%;   --l: 8%; --w: 89%; --h: 37%; }
-  .stage[data-step="4"] { --t: 61.5%; --l: 8%; --w: 89%; --h: 5.5%; }
-  .stage[data-step="5"] { --t: 56.5%; --l: 8%; --w: 89%; --h: 3.8%; }
-  .stage-caption { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: .75rem;
-                   padding: .65rem 1rem; background: rgba(10, 20, 30, .86); color: #fff; font-size: .95rem; }
-  .stage-caption b { font-family: var(--display); font-size: 1.5rem; line-height: 1; }
-  .rail { display: flex; gap: .3rem; margin-left: auto; }
-  .rail i { width: .55rem; height: .55rem; border-radius: 50%; background: rgba(255, 255, 255, .3); transition: background .3s; }
-  .rail i.on { background: var(--focus); }
-  .story-steps li { min-height: 62vh; align-content: center; opacity: .55; transition: opacity .3s; }
-  .story-steps li.on { opacity: 1; }
-  .story-steps li:first-child { padding-top: 1rem; }
-
-  @media (max-width: 52rem) {
-    .story-grid { grid-template-columns: minmax(0, 1fr); }
-    .stage { position: static; }
-    .story-steps li { min-height: auto; opacity: 1; }
-    .topbar nav a:not(.cta) { display: none; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-    .track.on { animation: none; }
-    .marquee { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
-    .spot { transition: none; }
-    .story-steps li { opacity: 1; }
-  }
-
-  /* ---- Glow, neutral lighting, scroll reveals, parallax ---- */
-  :root { --lamp: rgba(255, 255, 255, .75); }
-  @media (prefers-color-scheme: dark) { :root { --lamp: rgba(255, 255, 255, .07); } }
-  .block { position: relative; }
-  .block > .wrap, .hero > .wrap { position: relative; z-index: 1; }
-  .hero { overflow-x: clip; }
-  .fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
-  .orb { position: absolute; border-radius: 50%; will-change: transform; }
-  .orb.glow { width: 34rem; height: 34rem; right: -8rem; top: -6rem;
-              background: radial-gradient(circle, color-mix(in srgb, var(--focus) 34%, transparent), transparent 65%); filter: blur(24px); }
-  .orb.cool { width: 30rem; height: 30rem; left: -10rem; bottom: -12rem;
-              background: radial-gradient(circle, color-mix(in srgb, var(--ink) 11%, transparent), transparent 68%); }
-  .orb.lamp { width: 36rem; height: 36rem; left: -12rem; top: 2rem; background: radial-gradient(circle, var(--lamp), transparent 65%); }
-  .light { position: absolute; inset: 0; background: radial-gradient(26rem circle at var(--mx, 72%) var(--my, 28%), var(--lamp), transparent 62%); }
-
-  .demo { position: relative; }
-  .demo::before { content: ""; position: absolute; inset: -6% -10%; z-index: -1; filter: blur(34px);
-                  background: radial-gradient(closest-side, color-mix(in srgb, var(--focus) 40%, transparent), transparent);
-                  animation: breathe 6s ease-in-out infinite; }
-  @keyframes breathe { 50% { opacity: .55; transform: scale(.94); } }
-  .demo .frame, .stage-card { position: relative; }
-  .demo .frame::after, .stage-card::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-                  background: linear-gradient(135deg, rgba(255, 255, 255, .3), transparent 42%); }
-  .demo .frame { box-shadow: 0 0 0 1px color-mix(in srgb, var(--focus) 28%, var(--line)), 0 0 46px -8px color-mix(in srgb, var(--focus) 50%, transparent), 0 18px 40px -22px rgba(10, 25, 40, .45); }
-  .btn.primary, .topbar nav a.cta { transition: box-shadow .25s, background .2s, border-color .2s, color .2s; }
-  .btn.primary:hover, .topbar nav a.cta:hover { box-shadow: 0 0 26px -2px color-mix(in srgb, var(--focus) 70%, transparent); }
-  .chip.good { box-shadow: 0 0 16px -5px color-mix(in srgb, var(--focus) 75%, transparent); }
-  ul.facts li { box-shadow: -8px 0 18px -12px var(--focus); }
-  .rail i.on { box-shadow: 0 0 8px var(--focus); }
-  .spot { box-shadow: 0 0 30px 2px color-mix(in srgb, var(--focus) 80%, transparent), 0 0 0 999px rgba(10, 20, 30, .6); }
-  .progress { position: absolute; left: 0; bottom: -1px; height: 2px; width: 100%; transform-origin: 0 50%;
-              transform: scaleX(var(--p, 0)); background: var(--focus); box-shadow: 0 0 10px var(--focus); }
-
-  .js .reveal { opacity: 0; transform: translateY(26px);
-                transition: opacity .7s ease, transform .7s cubic-bezier(.2, .8, .2, 1); transition-delay: calc(var(--i, 0) * 90ms); }
-  .js .reveal.in { opacity: 1; transform: none; }
-
-  @media (max-width: 52rem) { .orb.glow, .orb.lamp { width: 20rem; height: 20rem; } .orb.cool { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .demo::before { animation: none; } }
-
-  /* Latent brand system: midnight navy, electric lime, and cyan */
-  :root { --bg:#08111f; --surface:#111e30; --ink:#edf5ff; --muted:#9aacc2; --line:#263951; --link:#67e8f9; --focus:#a3e635; --idle:#fb7185; --code-bg:#050b14; --code-ink:#e5eef8; color-scheme:dark; }
-  .demo .frame,.stage-card { background:var(--surface); }
-  .btn { border-color:var(--line); }
-  .btn.primary,.topbar nav a.cta { background:var(--focus); border-color:var(--focus); color:#101827; }
-  .btn.secondary { color:var(--ink); }
-  .chip.good { border-color:var(--focus); color:var(--focus); }
-  .topbar { background:rgba(8,17,31,.84); }
-  .stage-caption { background:rgba(5,11,20,.92); }
-  .demo .frame { box-shadow:0 0 0 1px rgba(163,230,53,.25),0 18px 48px -20px rgba(0,0,0,.75); }
-  .btn.primary:hover,.topbar nav a.cta:hover { background:#bef264; border-color:#bef264; color:#101827; }
-  .caveat { border-color:var(--idle); }
-</style>
-<script>if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.className += " js";</script>
-
-<style id="latent-minimal-theme">
-:root{
- color-scheme:dark;
- --bg:#090a0b!important;--surface:#111315!important;--surface2:#17191c!important;
- --ink:#f1f0ec!important;--muted:#929497!important;--line:#292c30!important;
- --link:#e7e6e1!important;--accent:#e7e6e1!important;--focus:#e7e6e1!important;
- --good:#c7c9c5!important;--warn:#b8b5ad!important;--idle:#aaa8a4!important;
- --lime:#e7e6e1!important;--cyan:#c9c9c5!important;--pink:#aaa8a4!important;
- --green:#c7c9c5!important;--blue:#b8bbc0!important;
-}
-html{color-scheme:dark!important}
-body{background:var(--bg)!important;color:var(--ink)!important}
-a{color:#e7e6e1;text-underline-offset:.2em}
-.card,.panel,.calibration-help,.blink-panel,.notice,.demo .frame,.stage-card{
- background:linear-gradient(145deg,#151719,#101214)!important;
- border-color:#303338!important;
- box-shadow:0 0 0 1px rgba(210,212,215,.025),0 8px 28px rgba(0,0,0,.42),0 0 22px rgba(190,194,200,.045)!important;
-}
-h1,h2,h3,strong,b{color:var(--ink)}
-.muted,.label,.unit,figcaption{color:var(--muted)!important}
-button,.button,.btn,.choice,select,input[type=button],input[type=submit]{
- -webkit-tap-highlight-color:transparent;
- border:1px solid #383b40!important;border-radius:10px!important;
- background:#17191c!important;color:#e9e8e3!important;
- box-shadow:0 2px 0 rgba(0,0,0,.7),0 4px 14px rgba(0,0,0,.28),0 0 12px rgba(190,194,200,.035);
- transition:transform 130ms cubic-bezier(.2,.8,.2,1),box-shadow 130ms ease,background-color 160ms ease,border-color 160ms ease,color 160ms ease;
- transform:translateY(0);touch-action:manipulation;
-}
-button.primary,.button.primary,.btn.primary,.topbar nav a.cta{
- background:#e9e8e3!important;border-color:#e9e8e3!important;color:#111214!important;
- box-shadow:0 2px 0 #777!important,0 5px 16px rgba(0,0,0,.32),0 0 16px rgba(220,220,215,.09)!important;
-}
-button:hover:not(:disabled),.button:hover,.btn:hover,.choice:hover:not(:disabled){
- border-color:#777b80!important;background:#222529!important;color:#fff!important;
- box-shadow:0 3px 18px rgba(185,190,198,.10)!important;
-}
-button.primary:hover:not(:disabled),.button.primary:hover,.btn.primary:hover,.topbar nav a.cta:hover{
- background:#fff!important;color:#08090a!important;
-}
-button:active:not(:disabled),.button:active,.btn:active,.choice:active:not(:disabled){
- transform:translateY(2px) scale(.985);box-shadow:0 0 0 transparent!important;
-}
-button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
- outline:2px solid #d5d5d0!important;outline-offset:3px;
-}
-input,textarea,select{background:#111315!important;color:#f1f0ec!important;border-color:#383b40!important}
-.bar{background:#292c30!important;border-radius:999px}
-.bar span,.bar i,.bar>div{background:#d4d3ce!important;border-radius:999px}
-.badge,.pill,.chip,.session-tag,.tag{border:1px solid #393c40;border-radius:999px;font-weight:600}
-.badge.on,.tag.focus,.session-tag.focus{background:#292d2a!important;color:#d9e0d8!important;border-color:#444b45!important}
-.tag,.session-tag{background:#25272b!important;color:#deddd8!important;border-color:#3a3d42!important}
-.tag.warm,.session-tag.break{background:#302d28!important;color:#ddd4c5!important}
-.tag.blue,.session-tag.study{background:#282b30!important;color:#d4d8df!important}
-.notice,.calibration-help,.blink-panel{border-radius:12px!important}
-.topbar{background:rgba(9,10,11,.88)!important;border-color:#292c30!important}
-.topbar nav a{color:#a6a7a8!important}.topbar nav a:hover{color:#f1f0ec!important}
-pre{background:#111315!important;color:#e7e6e1!important;border:1px solid #292c30}
-code{border-radius:8px}
-video,canvas{border-color:#303338!important}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
-</style>
-
-
-<style id="latent-editorial-light-theme">
-@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
-:root{color-scheme:light;--paper:#fff;--stone:#f7f7f5;--ink:#151515;--muted:#747474;--line:rgba(0,0,0,.10);--softline:rgba(0,0,0,.065);--serif:"Instrument Serif",Georgia,serif;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+:root{color-scheme:light;--paper:#f6f5f1;--white:#fff;--ink:#171816;--muted:#777973;--line:#deded7;--accent:#b8d96b;--serif:"Instrument Serif",Georgia,serif;--sans:"DM Sans",Arial,sans-serif;--mono:"DM Mono",monospace}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:86px}
-body{margin:0;background:var(--paper)!important;color:var(--ink)!important;font-family:var(--sans)!important;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
-a{color:inherit;text-underline-offset:3px}
-.wrap{max-width:1120px!important;margin-inline:auto!important;padding-inline:28px!important}
-.topbar{position:sticky!important;top:0;z-index:50;background:rgba(255,255,255,.88)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--softline)!important}
-.topbar .wrap{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:24px}
-.topbar b{font-family:var(--serif)!important;font-size:31px!important;font-weight:400!important;letter-spacing:-.035em;color:var(--ink)!important}
-.topbar nav{display:flex;align-items:center;gap:23px;flex-wrap:wrap}
-.topbar nav a{font-size:11px!important;letter-spacing:.01em;color:#6c6c6c!important;text-decoration:none}
-.topbar nav a:hover{color:#111!important}
-.topbar nav a.cta{background:#111!important;color:#fff!important;border-radius:999px;padding:10px 17px!important;transition:transform .2s,background .2s}
-.topbar nav a.cta:hover{background:#333!important;transform:translateY(-1px)}
-.progress{height:2px;background:#111;transform:scaleX(var(--p,0));transform-origin:left;display:block}
-.hero{background:#fff!important;padding:clamp(54px,8vw,100px) 0 70px!important;text-align:center;overflow:hidden}
-.hero .wrap{display:flex!important;flex-direction:column;align-items:center;gap:34px;max-width:900px!important}
-.hero .wrap>div{max-width:760px}
-.hero .fx,.hero .orb,.hero .light,.fx{display:none!important}
-.definition{display:flex;align-items:baseline;justify-content:center;gap:9px;flex-wrap:wrap;margin-bottom:28px;color:#777}
-.definition-term{font:italic 32px/1 var(--serif);letter-spacing:-.02em;color:#171717}
-.definition-pron,.definition-pos{font:11px var(--mono);letter-spacing:.015em}
-.definition p{flex-basis:100%;margin:3px 0 0;font:italic 17px var(--serif);color:#777}
-.site-name{font:13px var(--mono)!important;letter-spacing:.08em!important;text-transform:uppercase;color:#888!important;margin:0 0 17px!important}
-h1,h2,h3{color:#111!important}
-.hero h1{font:500 clamp(46px,7vw,78px)/.99 var(--sans)!important;letter-spacing:-.065em!important;max-width:800px;margin:0 auto 19px!important;text-wrap:balance}
-.hero h1 em,.block h2 em,.closing-cta h2 em{font-family:var(--serif);font-weight:400;letter-spacing:-.025em}
-.lede{max-width:570px!important;margin:0 auto 25px!important;font:15px/1.8 var(--sans)!important;color:#666!important}
-.actions{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:12px 19px!important;border-radius:999px!important;border:1px solid #111!important;text-decoration:none!important;font:600 12px var(--sans)!important;transition:transform .2s,background .2s,border-color .2s}
-.btn.primary{background:#111!important;color:#fff!important}
-.btn.secondary{background:#fff!important;color:#333!important;border-color:var(--line)!important}
-.btn:hover{transform:translateY(-2px)}
-.btn.primary:hover{background:#333!important}
-.btn.secondary:hover{background:#f5f5f3!important;border-color:#bbb!important}
-.demo{width:min(100%,470px)!important;margin:0 auto!important}
-.demo .frame{background:#f4f4f2!important;border:1px solid var(--line)!important;border-radius:17px!important;padding:8px!important;box-shadow:0 24px 55px -38px rgba(0,0,0,.32)!important;overflow:hidden}
-.demo img{display:block;width:100%;height:auto;border-radius:10px}
-.demo figcaption{font-size:11px!important;color:#929292!important;margin:11px auto 0!important;max-width:400px}
-.marquee{overflow:hidden;display:grid;gap:8px;padding:14px 0!important;background:#fafaf9!important;border-block:1px solid var(--softline)!important}
-.track{display:flex;gap:9px;width:max-content}
-.track.on{animation:slide 44s linear infinite}
-.track.rev.on{animation-direction:reverse;animation-duration:54s}
-.marquee:hover .track{animation-play-state:paused}
-@keyframes slide{to{transform:translateX(calc(-50% - 4.5px))}}
-.chip{white-space:nowrap;padding:6px 13px!important;border:1px solid var(--softline)!important;border-radius:999px!important;background:#fff!important;color:#777!important;font:10px var(--mono)!important}
-.chip.bad{text-decoration:line-through;text-decoration-color:#aaa;text-decoration-thickness:1px}
-.chip.good{font-family:var(--sans)!important;font-weight:600!important;color:#555!important}
-main{padding:0 0 30px!important}
-.block{padding:clamp(66px,9vw,112px) 0!important;border:0!important;background:#fff!important}
-.block:nth-of-type(even){background:#fafaf9!important}
-.block>.wrap{max-width:1120px!important}
-.section-kicker{display:flex;align-items:center;gap:12px;margin:0 0 20px!important;color:#898989!important;font:10px var(--mono)!important;letter-spacing:.1em;text-transform:uppercase}
-.section-kicker span{color:#222!important}
-.section-kicker span:first-child:not(:only-child){padding-right:10px;border-right:1px solid var(--line)}
-.block h2{font:500 clamp(35px,5vw,58px)/1.02 var(--sans)!important;letter-spacing:-.06em!important;margin:0 0 30px!important;text-wrap:balance}
-.cols{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(35px,7vw,100px)!important;align-items:start}
-.cols>.intro p:not(.section-kicker){max-width:340px;color:#777!important}
-@media(min-width:840px){.cols>.intro{position:sticky;top:105px;align-self:start}}
-.steps{list-style:none;padding:0;margin:0;max-width:650px}
-.steps li{display:grid;grid-template-columns:42px 1fr;gap:10px;padding:19px 0!important;border-bottom:1px solid var(--softline)!important}
-.steps li:first-child{border-top:1px solid var(--softline)}
-.steps li:before{font:18px var(--serif)!important;color:#888!important}
-.steps h3{font:600 15px var(--sans)!important;letter-spacing:-.025em;margin:0 0 4px!important}
-.steps p{font:13px/1.75 var(--sans)!important;color:#777!important;margin:0}
-.story-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(35px,7vw,95px)!important;align-items:start}
-.stage{position:sticky;top:100px;max-width:480px}
-.stage-card{position:relative;overflow:hidden;border:1px solid var(--line)!important;border-radius:16px!important;background:#f4f4f2!important;padding:8px;box-shadow:0 20px 50px -38px rgba(0,0,0,.28)!important}
-.stage-card img{display:block;width:100%;height:auto;border-radius:10px}
-.spot{outline:2px solid #fff!important;box-shadow:0 0 0 999px rgba(0,0,0,.44)!important}
-.stage-caption{position:absolute;left:16px;right:16px;bottom:16px;display:flex;align-items:center;gap:12px;padding:11px 13px!important;background:rgba(255,255,255,.94)!important;backdrop-filter:blur(12px);border:1px solid rgba(0,0,0,.08)!important;border-radius:10px!important;color:#444!important;font:11px var(--sans)!important}
-.stage-caption b{font:23px var(--serif)!important}
-.rail{display:flex;gap:4px;margin-left:auto}
-.rail i{width:5px;height:5px;border-radius:50%;background:#d1d1ce}
-.rail i.on{background:#111}
-.story-steps li.on h3{color:#111!important}
-.facts{list-style:none;margin:0;padding:0;max-width:650px}
-.facts li{padding:18px 0 18px 0!important;border-bottom:1px solid var(--softline)!important;border-left:0!important;margin:0!important}
-.facts li:first-child{border-top:1px solid var(--softline)}
-.facts strong{display:block;font:600 14px var(--sans)!important;margin-bottom:4px}
-.facts span{font:13px/1.7 var(--sans)!important;color:#777!important}
-.note{font-size:12px!important;color:#777!important;line-height:1.8}
-pre{max-width:680px;background:#111!important;color:#f4f4f2!important;border:1px solid #111!important;border-radius:12px!important;padding:20px!important;font-size:12px!important;line-height:1.7!important}
-code{font-family:var(--mono)!important;font-size:.9em}
-.signal-section{background:#f8f8f6!important}
-.signal-section h2{margin-bottom:42px!important}
-.signal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.signal-grid article{padding:24px 25px 28px 0}
-.signal-grid article+article{border-left:1px solid var(--line);padding-left:25px}
-.signal-number{font:11px var(--mono);color:#999}
-.signal-grid h3{font:600 17px var(--sans);letter-spacing:-.03em;margin:23px 0 8px}
-.signal-grid p{font:13px/1.75 var(--sans);color:#777;margin:0;max-width:300px}
-.signal-footnote{margin:17px 0 0;font:11px/1.7 var(--mono);color:#999}
-.faq-section{background:#fff!important}
-.faq-wrap{display:grid;grid-template-columns:.8fr 1.2fr;gap:clamp(30px,7vw,100px)}
-.faq-intro h2{margin-bottom:13px!important}
-.faq-intro>p:last-child{font-size:13px;color:#777}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{width:min(1120px,calc(100% - 48px));margin:auto}
+.topbar{height:70px;position:sticky;top:0;z-index:10;background:rgba(246,245,241,.9);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav{height:100%;display:flex;align-items:center;justify-content:space-between}
+.brand{font-size:20px;font-weight:700;letter-spacing:-1px;text-decoration:none}
+.navlinks{display:flex;align-items:center;gap:28px;font-size:13px}
+.navlinks a{text-decoration:none;color:#666}
+.navlinks a:hover{color:#111}
+.navlinks .navcta{padding:11px 17px;background:var(--ink);color:white;border-radius:3px}
+.hero{padding:clamp(76px,11vw,145px) 0 100px}
+.hero-grid{display:grid;grid-template-columns:1fr .86fr;gap:70px;align-items:center}
+.eyebrow,.kicker{font:11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.definition{display:flex;align-items:baseline;gap:10px;margin-bottom:26px;color:#777}
+.definition strong{font:italic 24px var(--serif);color:var(--ink)}
+.definition span{font:11px var(--mono)}
+h1{font:500 clamp(56px,8vw,100px)/.91 var(--sans);letter-spacing:-.085em;margin:0 0 28px;max-width:720px}
+h1 em,.section-title em{font-family:var(--serif);font-weight:400;letter-spacing:-.045em}
+.lede{font-size:16px;line-height:1.8;color:#666;max-width:470px;margin:0 0 30px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:12px;padding:14px 19px;border:1px solid var(--ink);border-radius:3px;text-decoration:none;font-size:13px;font-weight:600;transition:background .2s,color .2s,transform .2s}
+.button:hover{transform:translateY(-2px)}
+.button.primary{background:var(--ink);color:white}
+.button.primary:hover{background:#3a3c35}
+.button.secondary:hover{background:#eae9e3}
+.hero-visual{position:relative}
+.hero-visual:before{content:"";position:absolute;inset:8% -5% -5% 8%;background:#e8e9df;z-index:0}
+.hero-visual img{position:relative;display:block;width:100%;height:auto;border:1px solid #d8d8d0;box-shadow:0 24px 60px rgba(20,22,16,.10)}
+.visual-caption{position:relative;margin:13px 0 0;font:10px var(--mono);color:#888}
+.ticker{border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;padding:17px 0}
+.ticker-track{display:flex;width:max-content;gap:42px;white-space:nowrap;font:10px var(--mono);letter-spacing:.13em;color:#888}
+.ticker-track span:before{content:"✳";color:#8cae43;margin-right:14px}
+section{padding:110px 0;border-bottom:1px solid var(--line)}
+.section-head{display:flex;justify-content:space-between;gap:40px;align-items:end;margin-bottom:44px}
+.section-head>div{max-width:600px}
+.section-title{font:500 clamp(40px,6vw,68px)/.98 var(--sans);letter-spacing:-.07em;margin:13px 0 0}
+.section-intro{max-width:330px;font-size:14px;line-height:1.8;color:#777;margin:0}
+.horizontal-wrap{position:relative}
+.horizontal-track{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(280px,32%);gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:4px 2px 22px;scrollbar-width:thin;scrollbar-color:#b8b8ae transparent}
+.feature-card{min-height:360px;scroll-snap-align:start;background:var(--white);border:1px solid var(--line);padding:27px;display:flex;flex-direction:column;justify-content:space-between}
+.feature-card:nth-child(2){background:#e9ecdf}
+.feature-card:nth-child(3){background:#e9e8e3}
+.card-top{display:flex;justify-content:space-between;font:11px var(--mono);color:#777}
+.card-mark{width:44px;height:44px;border:1px solid #bfc0b6;border-radius:50%;display:grid;place-items:center;font:22px var(--serif)}
+.feature-card h3{font:500 34px/.98 var(--sans);letter-spacing:-.055em;margin:0 0 12px}
+.feature-card p{font-size:13px;line-height:1.75;color:#696b65;margin:0;max-width:290px}
+.scroll-hint{display:flex;justify-content:space-between;align-items:center;margin-top:7px;font:10px var(--mono);letter-spacing:.08em;color:#888;text-transform:uppercase}
+.scroll-hint span:last-child{color:#555}
+.split{display:grid;grid-template-columns:.85fr 1.15fr;gap:90px;align-items:start}
+.split-copy{position:sticky;top:105px}
+.split-copy p:last-child{font-size:14px;line-height:1.8;color:#777;max-width:330px}
+.fact-list{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.fact-list li{display:grid;grid-template-columns:42px 1fr;gap:15px;padding:23px 0;border-bottom:1px solid var(--line)}
+.fact-list .num{font:11px var(--mono);color:#999;padding-top:3px}
+.fact-list h3{font-size:16px;margin:0 0 5px;letter-spacing:-.03em}
+.fact-list p{font-size:13px;line-height:1.75;color:#777;margin:0;max-width:500px}
+.extension-steps{counter-reset:step;list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+.extension-steps li{counter-increment:step;padding:20px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:36px 1fr;gap:14px}
+.extension-steps li:before{content:"0" counter(step);font:11px var(--mono);color:#999;padding-top:3px}
+.extension-steps h3{font-size:15px;margin:0 0 5px}
+.extension-steps p{font-size:13px;line-height:1.7;color:#777;margin:0}
+.extension-actions{margin:22px 0}
+.faq{display:grid;grid-template-columns:.7fr 1.3fr;gap:80px}
 .faq-list{border-top:1px solid var(--line)}
-.faq-list details{border-bottom:1px solid var(--line);padding:0}
-.faq-list summary{position:relative;list-style:none;cursor:pointer;padding:19px 34px 19px 0;font:600 13px var(--sans);letter-spacing:-.01em}
-.faq-list summary::-webkit-details-marker{display:none}
-.faq-list summary:after{content:"+";position:absolute;right:4px;top:16px;font:22px var(--serif);color:#777;transition:transform .2s}
-.faq-list details[open] summary:after{content:"−";transform:rotate(180deg)}
-.faq-list details p{max-width:580px;margin:0;padding:0 30px 19px 0;font:13px/1.8 var(--sans);color:#777}
-.closing-cta{padding:clamp(72px,10vw,125px) 0!important;text-align:center;background:#f7f7f5!important;border-top:1px solid var(--softline)}
-.closing-cta .section-kicker{justify-content:center}
-.closing-cta h2{font:500 clamp(42px,6vw,70px)/1 var(--sans)!important;letter-spacing:-.065em!important;margin:0 0 17px!important}
-.closing-cta>div>p:not(.section-kicker){color:#777;font-size:14px;margin:0 0 24px}
-footer{background:#fff!important;border-top:1px solid var(--softline)!important;padding:22px 0!important;color:#888!important;font:11px var(--mono)!important}
-footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px}
-footer a{color:#666!important;text-decoration:none}
-footer a:hover{color:#111!important}
-.reveal{opacity:0;transform:translateY(16px);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--i,0)*65ms)}
-.reveal.in{opacity:1;transform:none}
-@media(max-width:800px){
- .wrap{padding-inline:20px!important}
- .topbar .wrap{align-items:center}
- .topbar nav{gap:10px}
- .topbar nav a:not(.cta){display:none}
- .hero{padding-top:55px!important}
- .hero h1{font-size:clamp(43px,11vw,62px)!important}
- .story-grid,.cols,.faq-wrap{grid-template-columns:1fr}
- .stage{position:relative;top:auto;max-width:560px;order:0;margin:0 auto 24px}
- .story-steps{order:1}
- .cols>.intro{position:static}
- .signal-grid{grid-template-columns:1fr}
- .signal-grid article,.signal-grid article+article{padding:20px 0;border-left:0;border-bottom:1px solid var(--softline)}
- .signal-grid article:last-child{border-bottom:0}
- footer .wrap{align-items:flex-start;flex-direction:column}
+details{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;padding:20px 30px 20px 0;font-size:14px;font-weight:600;position:relative}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";position:absolute;right:4px;top:16px;font:24px var(--serif);color:#777}
+details[open] summary:after{content:"−"}
+details p{font-size:13px;line-height:1.8;color:#777;max-width:600px;margin:0;padding:0 28px 20px 0}
+.closing{padding:120px 0;text-align:center;background:#e9ecdf;border:0}
+.closing .section-title{font-size:clamp(50px,8vw,88px);margin:15px auto 24px}
+.closing p:not(.kicker){font-size:14px;color:#6f7169;margin:0 0 25px}
+footer{padding:25px 0;font:10px var(--mono);color:#888}
+.footer-inner{display:flex;justify-content:space-between;gap:20px}
+footer a{text-decoration:none;color:#666}
+@media(max-width:760px){
+ .wrap{width:min(100% - 36px,600px)}
+ .navlinks{gap:14px}.navlinks a:not(.navcta){display:none}
+ .hero{padding:70px 0 75px}.hero-grid{grid-template-columns:1fr;gap:48px}
+ h1{font-size:clamp(56px,14vw,82px)}
+ section{padding:78px 0}
+ .section-head,.split,.faq{grid-template-columns:1fr;display:grid;gap:20px}
+ .section-head{align-items:start}
+ .split-copy{position:static}
+ .horizontal-track{grid-auto-columns:minmax(260px,82%)}
+ .feature-card{min-height:330px}
+ .closing{padding:85px 0}
+ .footer-inner{flex-direction:column}
 }
-@media(prefers-reduced-motion:reduce){
- html{scroll-behavior:auto}
- *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
- .reveal{opacity:1;transform:none}
- .track.on{animation:none}
-}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
 </style>
 </head>
 <body>
-<div class="topbar"><div class="wrap">
-  <b>Latent.</b>
-  <nav>
-    <a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="#extension">Extension</a><a href="analytics.html">Analytics</a><a href="profile.html">Profile</a><a class="cta" href="session.html">Start a session</a>
-  </nav>
-</div><i class="progress"></i></div>
-<header class="hero">
-  <div class="fx" aria-hidden="true"><div class="orb glow"></div><div class="orb cool"></div><div class="light"></div></div>
-  <div class="wrap">
-    <div>
-      <div class="definition"><span class="definition-term">la·tent</span><span class="definition-pron">/ˈleɪ.tənt/</span><span class="definition-pos">adj.</span><p>Present and real, but hidden.</p></div>
-      <h1>Your effort was always there.<br><em>Make it visible.</em></h1>
-      <p class="lede">Latent uses on-device posture and gaze signals to build a picture of your study sessions. See your patterns, understand your habits, and make it easier to return to the work.</p>
-      <div class="actions">
-        <a class="btn primary" href="session.html">Start a session <span aria-hidden="true">↗</span></a>
-        <a class="btn secondary" href="#how">See how it works</a>
-      </div>
-    </div>
-    <figure class="demo">
-      <div class="frame">
-        <picture>
-          <source srcset="demo-still.png" media="(prefers-reduced-motion: reduce)">
-          <img src="demo.gif" width="800" height="900" alt="Animated demo: a heavily blurred video frame with a timer and a Focus or Idle badge above a line chart. A dashed gray line shows the raw focus probability and a solid green line shows the smoother HMM estimate, which drops when the person looks away and recovers when they return.">
-        </picture>
-      </div>
-      <figcaption>A sample focus timeline. Demo data is synthetic; live sessions are processed in your browser.</figcaption>
-    </figure>
-  </div>
-</header>
-<div class="marquee" aria-hidden="true">
-  <div class="track"><span class="chip bad">youtube.com/shorts</span><span class="chip bad">instagram.com/reels</span><span class="chip bad">tiktok.com</span><span class="chip bad">reddit.com</span><span class="chip bad">x.com</span><span class="chip bad">facebook.com/reels</span><span class="chip bad">twitch.tv</span><span class="chip bad">netflix.com</span></div>
-  <div class="track rev"><span class="chip good">Lock in.</span><span class="chip good">Go do your work.</span><span class="chip good">Eyes on the page.</span><span class="chip good">One more chapter.</span><span class="chip good">Deep work.</span><span class="chip good">Stay with it.</span><span class="chip good">Finish the problem set.</span><span class="chip good">Back to it.</span></div>
-</div>
-
+<header class="topbar"><div class="wrap nav">
+<a class="brand" href="index.html">latent.</a>
+<nav class="navlinks" aria-label="Main navigation">
+<a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="#extension">Extension</a><a href="analytics.html">Analytics</a><a href="profile.html">Profile</a><a class="navcta" href="session.html">Start a session ↗</a>
+</nav>
+</div></header>
 <main>
-
-  <section class="block" id="how">
-    <div class="wrap">
-      <p class="section-kicker"><span>01</span> THE PROCESS</p><h2>From a camera signal<br>to a clearer picture.</h2>
-      <div class="story-grid">
-        <aside class="stage" data-step="1" aria-hidden="true">
-          <div class="stage-card">
-            <img src="demo-still.png" width="800" height="900" alt="">
-            <div class="spot"></div>
-            <div class="stage-caption"><b id="stage-n">1</b><span id="stage-t">Sample one frame per second</span>
-              <span class="rail"><i class="on"></i><i></i><i></i><i></i><i></i></span></div>
-          </div>
-        </aside>
-        <ol class="steps story-steps">
-        <li data-cap="Sample one frame per second"><div><h3>Sample one frame per second</h3><p>The video is read at a fixed interval and resized to 640 px wide. Everything in between is skipped.</p></div></li>
-        <li data-cap="Find motion and posture"><div><h3>Measure motion and posture</h3><p>Optical flow shows how much is moving at the desk. MediaPipe Pose finds the nose and both shoulders. If no one is in view, the frame is marked as absent.</p></div></li>
-        <li data-cap="Reduce to two numbers"><div><h3>Reduce them to two numbers</h3><p>Motion energy and head angle are computed in <code>math_core.py</code>, the module that holds all the math.</p></div></li>
-        <li data-cap="Score the moment"><div><h3>Score the moment</h3><p>A logistic model turns those two numbers into the probability that this frame looks focused.</p></div></li>
-        <li data-cap="Smooth over time"><div><h3>Smooth it over time</h3><p>A two-state hidden Markov model blends each score with what came before, so a single glance away doesn't flip the label.</p></div></li>
-      </ol>
-      </div>
-    </div>
-  </section>
-
-  <section class="block" id="privacy">
-    <div class="fx" aria-hidden="true"><div class="orb lamp"></div></div>
-    <div class="wrap cols">
-      <div class="intro">
-        <p class="section-kicker"><span>02</span> YOUR DATA</p><h2>Private by<br>construction.</h2>
-        <p>The camera feed is sensitive. Latent is designed to measure what it needs, without building a library of your images.</p>
-      </div>
-      <ul class="facts">
-        <li><strong>No frames on disk</strong><span>Nothing from the video is ever written out.</span></li>
-        <li><strong>No image history</strong><span>Only the previous grayscale frame is held, because optical flow needs one earlier frame to compare against.</span></li>
-        <li><strong>Blurred previews</strong><span>Every frame shown in the demo is Gaussian-blurred before it is drawn.</span></li>
-        <li><strong>Runs locally</strong><span>All processing happens on your device. The only download is MediaPipe's small pose model, fetched once on first use. The study session page works the same way, inside your browser.</span></li>
-      </ul>
-    </div>
-  </section>
-
-
-  <section class="block" id="extension">
-    <div class="wrap cols">
-      <div class="intro">
-        <p class="section-kicker"><span>03</span> YOUR ENVIRONMENT</p><h2>Make room<br>for the work.</h2>
-        <p>Pair a study session with the optional browser extension to apply your distraction block list while Latent is running.</p>
-        <div class="actions" style="margin-top:1.25rem">
-          <a class="btn primary" href="https://github.com/ArnavDuraiistheGOAT/latentex/archive/refs/heads/main.zip">Download extension files (.zip)</a>
-          <a class="btn secondary" href="https://github.com/ArnavDuraiistheGOAT/latentex/tree/main/extension">View extension folder</a>
-        </div>
-        <p class="note">The ZIP contains the repository. After extracting it, select the <code>extension</code> folder when your browser asks you to load an unpacked extension.</p>
-      </div>
-      <div>
-        <ol class="steps">
-          <li><div><h3>Download and extract</h3><p>Download the ZIP above, then extract it. Open the extracted <code>latentex-main</code> folder and locate its <code>extension</code> folder.</p></div></li>
-          <li><div><h3>Open your browser's extension manager</h3><p>In Chrome, visit <code>chrome://extensions</code>. In Microsoft Edge, visit <code>edge://extensions</code>.</p></div></li>
-          <li><div><h3>Enable Developer mode</h3><p>Turn on the Developer mode switch. Choose <strong>Load unpacked</strong>.</p></div></li>
-          <li><div><h3>Select the extension folder</h3><p>Choose the extracted <code>latentex-main/extension</code> folder—not the whole repository and not the ZIP file.</p></div></li>
-          <li><div><h3>Start a Latent session</h3><p>Open this website's <a href="session.html">study session</a> and allow the extension to connect. Keep the session open for site blocking to remain active.</p></div></li>
-        </ol>
-        <p class="note caveat">This is an unpacked developer extension, not a Chrome Web Store listing. Your browser may show a developer-mode notice. The extension checks tabs locally to apply your block list; review its permissions before enabling it.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="block" id="run">
-    <div class="wrap cols">
-      <div class="intro">
-        <p class="section-kicker"><span>04</span> OPEN SOURCE</p><h2>Run it yourself.</h2>
-        <p>Needs Python 3.10 or newer.</p>
-      </div>
-      <div>
-        <p class="note">Start with mock mode. It uses synthetic frames, so you can see the whole pipeline work without a video.</p>
-<pre><code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate
-pip install -r requirements.txt
-python main.py --mock</code></pre>
-        <p class="note">Then try your own video:</p>
-<pre><code>python main.py --video study.mp4 --output output_demo.mp4</code></pre>
-        <p class="note">On Windows, activate the environment with <code>.venv\Scripts\activate</code>.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="block signal-section" id="signals">
-    <div class="wrap">
-      <p class="section-kicker"><span>THE SIGNALS</span> WHAT LATENT CAN OBSERVE</p>
-      <h2>Small signals.<br><em>A more useful picture.</em></h2>
-      <div class="signal-grid">
-        <article><span class="signal-number">01</span><h3>Posture</h3><p>Camera landmarks help estimate whether your position has shifted from your calibrated baseline.</p></article>
-        <article><span class="signal-number">02</span><h3>Head position</h3><p>Head direction and movement provide context about where you appear to be looking.</p></article>
-        <article><span class="signal-number">03</span><h3>Eye gaze</h3><p>Face landmarks estimate eye direction relative to your own calibration—not a universal idea of attention.</p></article>
-      </div>
-      <p class="signal-footnote">These are observable signals, not a measurement of your thoughts or a guarantee that you are concentrating.</p>
-    </div>
-  </section>
-
-  <section class="block faq-section" id="questions">
-    <div class="wrap faq-wrap">
-      <div class="faq-intro"><p class="section-kicker"><span>QUESTIONS</span> A FEW DETAILS</p><h2>Good to know.</h2><p>What the prototype does, and where its limits are.</p></div>
-      <div class="faq-list">
-        <details><summary>Does Latent know whether I am actually focused?</summary><p>No. It estimates visible behavior—such as posture, head position, and eye direction. Looking at a screen does not prove attention, so treat the score as a signal rather than a verdict.</p></details>
-        <details><summary>Are camera frames uploaded or saved?</summary><p>The browser session processes camera landmarks locally. The app is designed not to save camera frames. Calibration and session summaries are stored locally in your browser.</p></details>
-        <details><summary>Why do I need calibration?</summary><p>People sit and look at their work differently. Calibration creates a personal baseline so the estimates can compare your current posture and gaze with your usual setup.</p></details>
-        <details><summary>What does the browser extension do?</summary><p>When connected to an active Latent session, the optional extension applies your block list to selected distracting sites. It is an unpacked developer extension, not a browser-store release.</p></details>
-        <details><summary>Can I use Latent without the extension?</summary><p>Yes. You can use the study session, calibration, profile, and analytics pages without installing the extension.</p></details>
-      </div>
-    </div>
-  </section>
-
-  <section class="closing-cta">
-    <div class="wrap">
-      <p class="section-kicker">LATENT · ACTIVE FOCUS CLASSIFIER</p>
-      <h2>Your effort is real.<br><em>See it for yourself.</em></h2>
-      <p>Start a session and build your first personal baseline.</p>
-      <div class="actions"><a class="btn primary" href="session.html">Start a study session <span aria-hidden="true">↗</span></a><a class="btn secondary" href="analytics.html">View analytics</a></div>
-    </div>
-  </section>
-
+<header class="hero"><div class="wrap hero-grid">
+<div>
+<div class="definition"><strong>la·tent</strong><span>/ˈleɪ.tənt/</span><span>adjective</span></div>
+<p class="eyebrow">A study companion for intentional work</p>
+<h1>Your best focus<br><em>starts here.</em></h1>
+<p class="lede">Understand the habits behind your study sessions. Latent uses posture and gaze signals to help you notice patterns, build a personal baseline, and make it easier to return to your work.</p>
+<div class="actions"><a class="button primary" href="session.html">Start a session <span>↗</span></a><a class="button secondary" href="#how">Explore Latent</a></div>
+</div>
+<figure class="hero-visual"><img src="demo-still.png" width="800" height="900" alt="Illustrative Latent study-session timeline showing focus estimates over time"><figcaption class="visual-caption">A sample session timeline · illustrative demo data</figcaption></figure>
+</div></header>
+<div class="ticker" aria-label="Latent features"><div class="wrap"><div class="ticker-track"><span>CALIBRATE TO YOUR BASELINE</span><span>NOTICE YOUR PATTERNS</span><span>REVIEW YOUR SESSIONS</span><span>YOUR DATA STAYS ON YOUR DEVICE</span><span>CALIBRATE TO YOUR BASELINE</span><span>NOTICE YOUR PATTERNS</span><span>REVIEW YOUR SESSIONS</span><span>YOUR DATA STAYS ON YOUR DEVICE</span></div></div></div>
+<section id="how"><div class="wrap">
+<div class="section-head"><div><p class="kicker">01 / THE EXPERIENCE</p><h2 class="section-title">A clearer view<br>of your <em>work.</em></h2></div><p class="section-intro">Move through the process horizontally. Each part gives you a different way to understand your study routine.</p></div>
+<div class="horizontal-wrap"><div class="horizontal-track" tabindex="0" aria-label="Latent features; scroll horizontally">
+<article class="feature-card"><div class="card-top"><span>01 — CALIBRATE</span><span class="card-mark">◎</span></div><div><h3>Start with<br>your baseline.</h3><p>Set a personal reference for posture and gaze. Latent compares later observations with your own starting point.</p></div></article>
+<article class="feature-card"><div class="card-top"><span>02 — OBSERVE</span><span class="card-mark">⌁</span></div><div><h3>Notice the<br>small signals.</h3><p>See estimates from posture, head position, and eye direction while you work. They describe visible behavior—not your thoughts.</p></div></article>
+<article class="feature-card"><div class="card-top"><span>03 — REVIEW</span><span class="card-mark">↗</span></div><div><h3>Learn from<br>your sessions.</h3><p>Review session timelines and history to notice patterns over time, rather than judging a single moment.</p></div></article>
+</div><div class="scroll-hint"><span>Scroll to explore</span><span>Drag · Trackpad · Shift + wheel →</span></div></div>
+</div></section>
+<section id="privacy"><div class="wrap split">
+<div class="split-copy"><p class="kicker">02 / PRIVACY</p><h2 class="section-title">Your camera.<br><em>Your control.</em></h2><p>Latent is designed around local processing. Your study environment should stay yours.</p></div>
+<ul class="fact-list">
+<li><span class="num">01</span><div><h3>Processing in your browser</h3><p>Camera-based landmarks are processed on your device during a session. The app does not need to upload video to estimate posture or gaze.</p></div></li>
+<li><span class="num">02</span><div><h3>No saved camera recordings</h3><p>Latent does not create a library of camera frames. Temporary frame data is used only while processing the live session.</p></div></li>
+<li><span class="num">03</span><div><h3>Your profile stays local</h3><p>Calibration and session history are stored in your browser on this device. Clearing site data can remove them.</p></div></li>
+</ul>
+</div></section>
+<section id="extension"><div class="wrap split">
+<div class="split-copy"><p class="kicker">03 / YOUR ENVIRONMENT</p><h2 class="section-title">Make room<br>for <em>the work.</em></h2><p>Use the optional browser extension to apply your distraction block list while a Latent study session is running.</p>
+<div class="actions extension-actions"><a class="button primary" href="https://github.com/ArnavDuraiistheGOAT/latentex/archive/refs/heads/main.zip">Download extension ↗</a><a class="button secondary" href="https://github.com/ArnavDuraiistheGOAT/latentex/tree/main/extension">View source</a></div>
+<p class="section-intro">The download is the repository ZIP. Extract it, then choose the <code>extension</code> folder when loading the unpacked extension.</p>
+</div>
+<ol class="extension-steps">
+<li><div><h3>Download and extract</h3><p>Download the ZIP and extract the <code>latentex-main</code> folder.</p></div></li>
+<li><div><h3>Open extension settings</h3><p>In Chrome, visit <code>chrome://extensions</code>. In Edge, visit <code>edge://extensions</code>.</p></div></li>
+<li><div><h3>Load the extension</h3><p>Enable Developer mode, choose <strong>Load unpacked</strong>, and select the extracted <code>extension</code> folder.</p></div></li>
+<li><div><h3>Connect a session</h3><p>Open Latent's <a href="session.html">study session</a>. Site blocking is active only while the session is connected.</p></div></li>
+</ol>
+</div></section>
+<section id="questions"><div class="wrap faq">
+<div><p class="kicker">04 / QUESTIONS</p><h2 class="section-title">A few<br><em>details.</em></h2></div>
+<div class="faq-list">
+<details><summary>Does Latent know whether I am actually focused?</summary><p>No. It estimates visible behavior such as posture, head position, and eye direction. Looking at a screen does not prove attention, so treat the score as a signal—not a verdict.</p></details>
+<details><summary>Why do I need calibration?</summary><p>People sit and look at their work differently. Calibration creates a personal baseline for comparing later posture and gaze estimates.</p></details>
+<details><summary>Are camera frames uploaded or saved?</summary><p>Camera-based processing happens locally in your browser. Latent is designed not to save camera recordings; calibration and session summaries are stored locally on your device.</p></details>
+<details><summary>Can I use Latent without the extension?</summary><p>Yes. Sessions, calibration, profile, and analytics can be used without installing the optional extension.</p></details>
+<details><summary>Is the extension a browser-store release?</summary><p>No. It is an unpacked developer extension that you load manually. Review its permissions before enabling it.</p></details>
+</div></div></section>
+<section class="closing"><div class="wrap"><p class="kicker">LATENT / ACTIVE FOCUS CLASSIFIER</p><h2 class="section-title">Your best focus<br><em>starts here.</em></h2><p>Set your baseline. Start a session. See what you notice.</p><a class="button primary" href="session.html">Start a session ↗</a></div></section>
 </main>
-
-<footer>
-  <div class="wrap">
-    <span>© 2026 Latent · An independent prototype.</span><span><a href="analytics.html">Analytics</a> · <a href="profile.html">Profile</a> · <a href="gaze.html">Eye calibration</a> · <a data-gh href="https://github.com/ArnavDuraiistheGOAT">Source on GitHub</a></span>
-  </div>
-</footer>
-<script>
-  // On GitHub Pages, point the GitHub links at this site's own repository.
-  (function () {
-    var h = location.hostname, p = location.pathname.split("/")[1];
-    if (/\.github\.io$/.test(h)) {
-      var url = "https://github.com/" + h.split(".")[0] + (p && p.indexOf(".") < 0 ? "/" + p : "");
-      document.querySelectorAll("a[data-gh]").forEach(function (a) { a.href = url; });
-    }
-  })();
-</script>
-<script>
-  // Marquee: duplicate each row once so the loop is seamless. Scroll story: spotlight the step nearest the middle of the screen.
-  (function () {
-    var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.querySelectorAll(".track").forEach(function (t) {
-      if (calm) return;
-      Array.prototype.slice.call(t.children).forEach(function (c) { t.appendChild(c.cloneNode(true)); });
-      t.classList.add("on");
-    });
-    var stage = document.querySelector(".stage"), steps = [].slice.call(document.querySelectorAll(".story-steps li"));
-    if (!stage || !("IntersectionObserver" in window)) return;
-    var cap = document.getElementById("stage-t"), num = document.getElementById("stage-n"), dots = stage.querySelectorAll(".rail i");
-    function set(i) {
-      stage.dataset.step = i + 1; num.textContent = i + 1; cap.textContent = steps[i].dataset.cap;
-      steps.forEach(function (el, j) { el.classList.toggle("on", j === i); });
-      dots.forEach(function (d, j) { d.classList.toggle("on", j <= i); });
-    }
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) set(steps.indexOf(e.target)); });
-    }, { rootMargin: "-45% 0px -45% 0px" });
-    steps.forEach(function (el) { io.observe(el); });
-    set(0);
-  })();
-</script>
-<script>
-  // Scroll-triggered reveals, scroll progress bar, parallax, and a cursor-following light in the hero.
-  (function () {
-    var root = document.documentElement;
-    if (!/\bjs\b/.test(root.className)) return;   // reduced motion or no IntersectionObserver: everything stays static and visible
-    var targets = document.querySelectorAll(".marquee, #how h2, #privacy h2, #privacy .intro p, .facts li, #run h2, #run .intro p, #run pre, #run .note, footer .wrap");
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
-    }, { threshold: .15, rootMargin: "0px 0px -8% 0px" });
-    targets.forEach(function (t) {
-      t.classList.add("reveal");
-      t.style.setProperty("--i", t.matches(".facts li") ? [].indexOf.call(t.parentNode.children, t) : 0);
-      io.observe(t);
-    });
-
-    var bar = document.querySelector(".progress"), hero = document.querySelector(".hero"), ticking = false;
-    var par = [[".hero .orb.glow", .25], [".hero .orb.cool", -.15], [".hero .demo", -.05], ["#privacy .orb.lamp", .2]].map(function (p) {
-      return { el: document.querySelector(p[0]), s: p[1], cur: 0 };
-    }).filter(function (x) { return x.el; });
-    function frame() {
-      ticking = false;
-      var max = root.scrollHeight - innerHeight;
-      bar.style.setProperty("--p", max > 0 ? (scrollY / max).toFixed(4) : 0);
-      par.forEach(function (it) {
-        var r = it.el.getBoundingClientRect();
-        if (r.bottom < -500 || r.top > innerHeight + 500) return;
-        var d = (r.top + r.height / 2 - it.cur) - innerHeight / 2;   // distance from screen center, ignoring our own shift
-        it.cur = -d * it.s;
-        it.el.style.transform = "translate3d(0," + it.cur.toFixed(1) + "px,0)";
-      });
-    }
-    function req() { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }
-    addEventListener("scroll", req, { passive: true }); addEventListener("resize", req); frame();
-
-    if (hero && matchMedia("(hover: hover)").matches) hero.addEventListener("pointermove", function (e) {
-      var b = hero.getBoundingClientRect();
-      hero.style.setProperty("--mx", (e.clientX - b.left) + "px"); hero.style.setProperty("--my", (e.clientY - b.top) + "px");
-    });
-  })();
-</script>
-</body>
-</html>
+<footer><div class="wrap footer-inner"><span>© 2026 Latent · An independent prototype.</span><span><a href="analytics.html">Analytics</a> · <a href="profile.html">Profile</a> · <a href="gaze.html">Eye calibration</a> · <a href="https://github.com/ArnavDuraiistheGOAT/latentex">Source on GitHub</a></span></div></footer>
+</body></html>
