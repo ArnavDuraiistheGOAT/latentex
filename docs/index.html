@@ -50,7 +50,7 @@ main>section{min-height:calc(100svh - 70px);padding:clamp(48px,7vh,82px) 0;borde
 .section-head>div{max-width:600px}
 .section-title{font:500 clamp(40px,6vw,68px)/.98 var(--sans);letter-spacing:-.07em;margin:13px 0 0}
 .section-intro{max-width:330px;font-size:14px;line-height:1.8;color:#777;margin:0}
-#story-stage>section#how{background:#e8e7e1}
+main>section#how{background:#e8e7e1}
 #how .section-intro{color:#62645e}
 .horizontal-wrap{position:relative}
 .horizontal-track{display:block;padding:0;margin-top:8px}
@@ -102,6 +102,14 @@ footer a{text-decoration:none;color:#666}
  .hero-visual img{max-height:28svh;object-fit:contain}
  main>section{min-height:calc(100svh - 70px);padding:42px 0;align-items:center;scroll-snap-align:start;scroll-snap-stop:always}
  main>section>.wrap,#how>.wrap{width:min(100% - 36px,600px)}
+ /* Keep the complete "How it works" panel readable without an extra in-panel scroll. */
+ main>section#how{padding:clamp(18px,3.2svh,28px) 0;min-height:calc(100svh - 70px)}
+ #how .section-head{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:clamp(12px,2.2svh,20px)}
+ #how .section-title{font-size:clamp(34px,8.5vw,48px);line-height:.94;margin-top:7px}
+ #how .section-intro{font-size:12px;line-height:1.45;max-width:100%}
+ #how .feature-card{grid-template-columns:34px 1fr;gap:5px 12px;padding:clamp(10px,1.8svh,15px) 2px}
+ #how .feature-card h3{font-size:clamp(20px,5.4vw,25px);line-height:1.02}
+ #how .feature-card p{font-size:12px;line-height:1.45;margin-top:2px}
  .section-head,.split,.faq{grid-template-columns:1fr;display:grid;gap:20px}
  .section-head{align-items:start}
  .split-copy{position:static}
