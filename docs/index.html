@@ -12,14 +12,12 @@
 <style>
 :root{color-scheme:light;--paper:#f6f5f1;--white:#fff;--ink:#171816;--muted:#777973;--line:#deded7;--accent:#b8d96b;--serif:"Instrument Serif",Georgia,serif;--sans:"DM Sans",Arial,sans-serif;--mono:"DM Mono",monospace}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:70px;scroll-snap-type:y mandatory}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
-main>header.hero,main>section{scroll-snap-align:start;scroll-snap-stop:always;scroll-margin-top:70px;position:sticky;top:70px;min-height:calc(100svh - 70px);transform-origin:50% 0%;will-change:transform,opacity,filter}
-main>header.hero{z-index:1;display:flex;flex-direction:column;justify-content:center;align-items:stretch;padding:38px 0 30px}
-main>section{display:flex;align-items:center;padding:76px 0}
-main>section#how{z-index:2}main>section#privacy{z-index:3}main>section#extension{z-index:4}main>section#questions{z-index:5}main>section.closing{z-index:6;min-height:calc(100svh - 70px)}
+main>header.hero{min-height:calc(100svh - 70px);display:flex;flex-direction:column;justify-content:center;align-items:stretch;padding:54px 0 40px}
+main>section{min-height:auto;display:block;padding:110px 0;scroll-margin-top:70px}
 main>section>.wrap{width:min(1120px,calc(100% - 48px))}
-main>header.hero.is-tapering,main>section.is-tapering{box-shadow:0 24px 70px rgba(20,22,16,.13);border-radius:0 0 18px 18px}
+main>section.closing{min-height:75svh;display:flex;align-items:center;justify-content:center}
 
 a{color:inherit}
 .wrap{width:min(1120px,calc(100% - 48px));margin:auto}
@@ -58,15 +56,15 @@ section{padding:110px 0;border-bottom:1px solid var(--line)}
 .section-title{font:500 clamp(40px,6vw,68px)/.98 var(--sans);letter-spacing:-.07em;margin:13px 0 0}
 .section-intro{max-width:330px;font-size:14px;line-height:1.8;color:#777;margin:0}
 .horizontal-wrap{position:relative}
-.horizontal-track{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(280px,32%);gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:4px 2px 22px;scrollbar-width:thin;scrollbar-color:#b8b8ae transparent}
-.feature-card{min-height:360px;scroll-snap-align:start;background:var(--white);border:1px solid var(--line);padding:27px;display:flex;flex-direction:column;justify-content:space-between}
+.horizontal-track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:4px 2px 22px}
+.feature-card{min-height:330px;background:var(--white);border:1px solid var(--line);padding:27px;display:flex;flex-direction:column;justify-content:space-between}
 .feature-card:nth-child(2){background:#e9ecdf}
 .feature-card:nth-child(3){background:#e9e8e3}
 .card-top{display:flex;justify-content:space-between;font:11px var(--mono);color:#777}
 .card-mark{width:44px;height:44px;border:1px solid #bfc0b6;border-radius:50%;display:grid;place-items:center;font:22px var(--serif)}
 .feature-card h3{font:500 34px/.98 var(--sans);letter-spacing:-.055em;margin:0 0 12px}
 .feature-card p{font-size:13px;line-height:1.75;color:#696b65;margin:0;max-width:290px}
-.scroll-hint{display:flex;justify-content:space-between;align-items:center;margin-top:7px;font:10px var(--mono);letter-spacing:.08em;color:#888;text-transform:uppercase}
+.scroll-hint{display:none}
 .scroll-hint span:last-child{color:#555}
 .split{display:grid;grid-template-columns:.85fr 1.15fr;gap:90px;align-items:start}
 .split-copy{position:sticky;top:105px}
@@ -101,18 +99,18 @@ footer a{text-decoration:none;color:#666}
  .navlinks{gap:14px}.navlinks a:not(.navcta){display:none}
  .hero{min-height:calc(100svh - 70px);padding:38px 0 28px}.hero-grid{grid-template-columns:1fr;gap:36px}
  h1{font-size:clamp(56px,14vw,82px)}
- main>section{min-height:calc(100svh - 70px);padding:64px 0}
+ main>section{min-height:auto;padding:76px 0}
  main>section>.wrap{width:min(100% - 36px,600px)}
- main>section.closing{min-height:calc(100svh - 70px)}
+ main>section.closing{min-height:65svh}
  .section-head,.split,.faq{grid-template-columns:1fr;display:grid;gap:20px}
  .section-head{align-items:start}
  .split-copy{position:static}
- .horizontal-track{grid-auto-columns:minmax(260px,82%)}
+ .horizontal-track{grid-template-columns:1fr}
  .feature-card{min-height:330px}
  .closing{padding:85px 0}
  .footer-inner{flex-direction:column}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto;scroll-snap-type:none}main>header.hero,main>section{position:relative;top:auto;transform:none!important;opacity:1!important;filter:none!important;box-shadow:none!important}*,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
 </style>
 </head>
 <body>
@@ -135,7 +133,7 @@ footer a{text-decoration:none;color:#666}
 </div><div class="ticker hero-ticker" aria-label="Latent features"><div class="wrap"><div class="ticker-track"><span>CALIBRATE TO YOUR BASELINE</span><span>NOTICE YOUR PATTERNS</span><span>REVIEW YOUR SESSIONS</span><span>YOUR DATA STAYS ON YOUR DEVICE</span></div></div></div></header>
 
 <section id="how"><div class="wrap">
-<div class="section-head"><div><p class="kicker">01 / THE EXPERIENCE</p><h2 class="section-title">A clearer view<br>of your <em>work.</em></h2></div><p class="section-intro">Move through the process horizontally. Each part gives you a different way to understand your study routine.</p></div>
+<div class="section-head"><div><p class="kicker">01 / THE EXPERIENCE</p><h2 class="section-title">A clearer view<br>of your <em>work.</em></h2></div><p class="section-intro">Scroll through each part of the process to understand your study routine.</p></div>
 <div class="horizontal-wrap"><div class="horizontal-track" tabindex="0" aria-label="Latent features; scroll horizontally">
 <article class="feature-card"><div class="card-top"><span>01 — CALIBRATE</span><span class="card-mark">◎</span></div><div><h3>Start with<br>your baseline.</h3><p>Set a personal reference for posture and gaze. Latent compares later observations with your own starting point.</p></div></article>
 <article class="feature-card"><div class="card-top"><span>02 — OBSERVE</span><span class="card-mark">⌁</span></div><div><h3>Notice the<br>small signals.</h3><p>See estimates from posture, head position, and eye direction while you work. They describe visible behavior—not your thoughts.</p></div></article>
@@ -174,42 +172,5 @@ footer a{text-decoration:none;color:#666}
 <section class="closing"><div class="wrap"><p class="kicker">LATENT / ACTIVE FOCUS CLASSIFIER</p><h2 class="section-title">Your best focus<br><em>starts here.</em></h2><p>Set your baseline. Start a session. See what you notice.</p><a class="button primary" href="session.html">Start a session ↗</a></div></section>
 </main>
 <footer><div class="wrap footer-inner"><span>© 2026 Latent · An independent prototype.</span><span><a href="analytics.html">Analytics</a> · <a href="profile.html">Profile</a> · <a href="gaze.html">Eye calibration</a> · <a href="https://github.com/ArnavDuraiistheGOAT/latentex">Source on GitHub</a></span></div></footer>
-<script>
-(() => {
-  const panels = [...document.querySelectorAll("main>header.hero, main>section")];
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let ticking = false;
-  const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
-  function updatePanels() {
-    ticking = false;
-    if (reduceMotion.matches) return;
-    const vh = window.innerHeight;
-    panels.forEach((panel, index) => {
-      const next = panels[index + 1];
-      if (!next) {
-        panel.style.transform = "";
-        panel.style.opacity = "";
-        panel.style.filter = "";
-        panel.classList.remove("is-tapering");
-        return;
-      }
-      const nextTop = next.getBoundingClientRect().top;
-      const progress = clamp((vh - nextTop) / (vh * 0.72), 0, 1);
-      const scale = 1 - progress * 0.105;
-      const lift = progress * -24;
-      panel.style.transform = `translate3d(0, ${lift}px, 0) scale(${scale})`;
-      panel.style.opacity = String(1 - progress * 0.24);
-      panel.style.filter = `blur(${progress * 1.2}px)`;
-      panel.classList.toggle("is-tapering", progress > 0.02);
-    });
-  }
-  function requestUpdate() {
-    if (!ticking) { ticking = true; requestAnimationFrame(updatePanels); }
-  }
-  window.addEventListener("scroll", requestUpdate, {passive:true});
-  window.addEventListener("resize", requestUpdate);
-  reduceMotion.addEventListener?.("change", requestUpdate);
-  updatePanels();
-})();
-</script>
+
 </body></html>
