@@ -23,6 +23,6 @@ Blocking only happens while the session page is open and running; closing it lif
 Edit `matches` in `manifest.json` to your site's address (for example `https://yourdomain.com/*`),
 then click the reload icon for the extension on `chrome://extensions`.
 
-## Updating
+## Popup controls\n\nClick the Latent toolbar icon to see whether a study session is connected, how many block rules are active, and how many redirects have been triggered. You can temporarily pause or resume blocking from the popup. Blocking only runs while a Latent session is connected.\n\n## Updating
 
 After replacing these files, click the reload icon on the extension's card at `chrome://extensions`, then reload the session page.
