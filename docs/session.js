@@ -655,7 +655,8 @@ async function start() {
       lastT: 0,
       nextLapse: 0,
 
-      t0: performance.now(),\n      startedAt: Date.now(),
+      t0: performance.now(),
+      startedAt: Date.now(),
 
       ic: "ImageCapture" in window
         ? new ImageCapture(
