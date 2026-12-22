@@ -15,7 +15,7 @@ async function enforce(tab) {
   if (paused || !rules.length || !tab || !tab.url || tab.url.startsWith(BLOCK) || isExercisePage(tab.url)) return;
   const rule = rules.find((r) => matchesRule(r, tab.url));
   if (!rule) return;
-  const dest = `${exerciseBase || BLOCK}?rule=${encodeURIComponent(rule.text)}&u=${encodeURIComponent(tab.url.slice(0, 500))}`;
+  const dest = `${BLOCK}?rule=${encodeURIComponent(rule.text)}&u=${encodeURIComponent(tab.url.slice(0, 500))}`;
   try { blockedCount++; await chrome.tabs.update(tab.id, { url: dest }); } catch { /* tab closed */ }
 }
 
@@ -26,7 +26,7 @@ async function report() {
   try {
     const win = await chrome.windows.getLastFocused({ populate: true });
     const tab = win.focused && win.tabs.find((t) => t.active);
-    if (tab && (tab.url?.startsWith(BLOCK) || isExercisePage(tab.url))) {
+    if (tab && tab.url?.startsWith(BLOCK)) {
       blocked = true;
       try { rule = new URL(tab.url).searchParams.get("rule"); } catch {}
     }
