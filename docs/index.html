@@ -121,6 +121,56 @@ footer a{text-decoration:none;color:#666}
  .footer-inner{flex-direction:column}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-snap-type:y proximity}*,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* Sequential walkthroughs use their own horizontal scroll area. */
+.horizontal-track,.extension-steps{
+ display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;
+ padding:4px 2px 16px;margin:18px 0 0;
+ scroll-snap-type:x mandatory;scroll-padding:2px;
+ overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+ scrollbar-width:thin;scrollbar-color:#b9b9ae transparent;
+}
+.horizontal-track::-webkit-scrollbar,.extension-steps::-webkit-scrollbar{height:5px}
+.horizontal-track::-webkit-scrollbar-thumb,.extension-steps::-webkit-scrollbar-thumb{background:#b9b9ae;border-radius:10px}
+.feature-card{
+ flex:0 0 clamp(270px,34vw,370px);min-height:220px;
+ display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;
+ gap:28px;padding:22px 22px 24px;border:1px solid #c9c9c0!important;
+ border-radius:4px;background:rgba(255,255,255,.22)!important;
+ scroll-snap-align:start;scroll-snap-stop:always;
+}
+.feature-card:last-child{border-bottom:1px solid #c9c9c0}
+.card-top{display:block;font:11px var(--mono);color:#6f716a}
+.card-top>span:first-child{display:block}
+.feature-card>div:last-child{display:block}
+.feature-card h3{font-size:clamp(22px,2.4vw,29px);line-height:1.05;margin:0 0 12px}
+.feature-card p{font-size:13px;line-height:1.7;color:#62645e;margin:0;max-width:100%}
+.horizontal-scroll-hint{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:3px 2px 0;font:11px var(--mono);color:#777970}
+.horizontal-scroll-hint span{font-size:18px}
+.extension-steps{counter-reset:step;list-style:none;padding:4px 2px 16px;margin:0}
+.extension-steps li{
+ counter-increment:step;flex:0 0 clamp(245px,27vw,310px);min-height:180px;
+ display:flex;flex-direction:column;align-items:flex-start;gap:22px;
+ padding:20px;border:1px solid var(--line);border-radius:4px;
+ background:rgba(255,255,255,.42);scroll-snap-align:start;scroll-snap-stop:always;
+}
+.extension-steps li:before{content:"0" counter(step);font:11px var(--mono);color:#999;padding:0}
+.extension-steps h3{font-size:16px;margin:0 0 7px}
+.extension-steps p{font-size:13px;line-height:1.7;color:#777;margin:0}
+.extension-scroll-hint{margin-top:8px}
+@media(max-width:760px){
+ main>section#how{padding:clamp(22px,4svh,36px) 0;min-height:calc(100svh - 70px)}
+ #how .section-head{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:12px}
+ #how .section-title{font-size:clamp(34px,8.5vw,48px);line-height:.94;margin-top:7px}
+ #how .section-intro{font-size:12px;line-height:1.45;max-width:100%}
+ #how .horizontal-track{margin-top:12px}
+ #how .feature-card{flex-basis:min(82vw,360px);min-height:210px;padding:18px}
+ #how .feature-card h3{font-size:clamp(21px,5.4vw,25px);line-height:1.04}
+ #how .feature-card p{font-size:12px;line-height:1.5}
+ .extension-steps li{flex-basis:min(78vw,300px);min-height:170px}
+ .horizontal-scroll-hint{font-size:10px}
+}
+
 </style>
 </head>
 <body>
@@ -143,12 +193,12 @@ footer a{text-decoration:none;color:#666}
 </div><div class="ticker hero-ticker" aria-label="Latent features"><div class="wrap"><div class="ticker-track"><span>CALIBRATE TO YOUR BASELINE</span><span>NOTICE YOUR PATTERNS</span><span>REVIEW YOUR SESSIONS</span><span>YOUR DATA STAYS ON YOUR DEVICE</span></div></div></div></header>
 
 <section id="how"><div class="wrap">
-<div class="section-head"><div><p class="kicker">01 / THE EXPERIENCE</p><h2 class="section-title">A clearer view<br>of your <em>work.</em></h2></div><p class="section-intro">Scroll through each part of the process to understand your study routine.</p></div>
-<div class="horizontal-wrap"><div class="horizontal-track" aria-label="How Latent works">
+<div class="section-head"><div><p class="kicker">01 / THE EXPERIENCE</p><h2 class="section-title">A clearer view<br>of your <em>work.</em></h2></div><p class="section-intro">Move horizontally through each stage of the process.</p></div>
+<div class="horizontal-wrap"><div class="horizontal-track" role="region" aria-label="How Latent works — horizontal steps" tabindex="0">
 <article class="feature-card"><div class="card-top"><span>01</span></div><div><h3>Calibrate to your baseline.</h3><p>Set a personal reference for posture and gaze. Latent compares later observations with your own starting point.</p></div></article>
 <article class="feature-card"><div class="card-top"><span>02</span></div><div><h3>Notice the small signals.</h3><p>See estimates from posture, head position, and eye direction while you work. They describe visible behavior—not your thoughts.</p></div></article>
 <article class="feature-card"><div class="card-top"><span>03</span></div><div><h3>Learn from your sessions.</h3><p>Review session timelines and history to notice patterns over time, rather than judging a single moment.</p></div></article>
-</div></div>
+</div><p class="horizontal-scroll-hint">Scroll or swipe sideways to explore <span aria-hidden="true">→</span></p></div>
 </div></section>
 <section id="privacy"><div class="wrap split">
 <div class="split-copy"><p class="kicker">02 / PRIVACY</p><h2 class="section-title">Your camera.<br><em>Your control.</em></h2><p>Latent is designed around local processing. Your study environment should stay yours.</p></div>
@@ -163,12 +213,12 @@ footer a{text-decoration:none;color:#666}
 <div class="actions extension-actions"><a class="button primary" href="https://github.com/ArnavDuraiistheGOAT/latentex/archive/refs/heads/main.zip">Download extension ↗</a><a class="button secondary" href="https://github.com/ArnavDuraiistheGOAT/latentex/tree/main/extension">View source</a></div>
 <p class="section-intro">The download is the repository ZIP. Extract it, then choose the <code>extension</code> folder when loading the unpacked extension.</p>
 </div>
-<ol class="extension-steps">
+<ol class="extension-steps" aria-label="Extension installation steps" tabindex="0">
 <li><div><h3>Download and extract</h3><p>Download the ZIP and extract the <code>latentex-main</code> folder.</p></div></li>
 <li><div><h3>Open extension settings</h3><p>In Chrome, visit <code>chrome://extensions</code>. In Edge, visit <code>edge://extensions</code>.</p></div></li>
 <li><div><h3>Load the extension</h3><p>Enable Developer mode, choose <strong>Load unpacked</strong>, and select the extracted <code>extension</code> folder.</p></div></li>
 <li><div><h3>Connect a session</h3><p>Open Latent's <a href="session.html">study session</a>. Site blocking is active only while the session is connected.</p></div></li>
-</ol>
+</ol><p class="horizontal-scroll-hint extension-scroll-hint">Scroll or swipe sideways to view each step <span aria-hidden="true">→</span></p>
 </div></section>
 <section id="questions"><div class="wrap faq">
 <div><p class="kicker">04 / QUESTIONS</p><h2 class="section-title">A few<br><em>details.</em></h2></div>
