@@ -273,6 +273,19 @@
 
   @media (max-width: 52rem) { .orb.glow, .orb.lamp { width: 20rem; height: 20rem; } .orb.cool { display: none; } }
   @media (prefers-reduced-motion: reduce) { .demo::before { animation: none; } }
+
+  /* Latent brand system: midnight navy, electric lime, and cyan */
+  :root { --bg:#08111f; --surface:#111e30; --ink:#edf5ff; --muted:#9aacc2; --line:#263951; --link:#67e8f9; --focus:#a3e635; --idle:#fb7185; --code-bg:#050b14; --code-ink:#e5eef8; color-scheme:dark; }
+  .demo .frame,.stage-card { background:var(--surface); }
+  .btn { border-color:var(--line); }
+  .btn.primary,.topbar nav a.cta { background:var(--focus); border-color:var(--focus); color:#101827; }
+  .btn.secondary { color:var(--ink); }
+  .chip.good { border-color:var(--focus); color:var(--focus); }
+  .topbar { background:rgba(8,17,31,.84); }
+  .stage-caption { background:rgba(5,11,20,.92); }
+  .demo .frame { box-shadow:0 0 0 1px rgba(163,230,53,.25),0 18px 48px -20px rgba(0,0,0,.75); }
+  .btn.primary:hover,.topbar nav a.cta:hover { background:#bef264; border-color:#bef264; color:#101827; }
+  .caveat { border-color:var(--idle); }
 </style>
 <script>if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.className += " js";</script>
 </head>
@@ -281,7 +294,7 @@
   <b>Latent</b>
   <nav>
     <a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="#extension">Extension</a><a href="#run">Run it</a>
-    <a href="profile.html">My Profile</a><a href="gaze.html">Eye Gaze</a><a class="cta" href="session.html">Start a session</a>
+    <a href="analytics.html">Analytics</a><a href="profile.html">My Profile</a><a href="gaze.html">Eye Gaze</a><a class="cta" href="session.html">Start a session</a>
   </nav>
 </div><i class="progress"></i></div>
 <header class="hero">
