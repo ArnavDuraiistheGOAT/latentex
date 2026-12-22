@@ -655,7 +655,7 @@ async function start() {
       lastT: 0,
       nextLapse: 0,
 
-      t0: performance.now(),
+      t0: performance.now(),\n      startedAt: Date.now(),
 
       ic: "ImageCapture" in window
         ? new ImageCapture(
@@ -1109,6 +1109,26 @@ function report(S, url) {
     knownTime > 0
       ? Math.round(100 * focused / knownTime)
       : 0;
+
+  // Save aggregate metrics only; never persist webcam frames, recordings, or time-lapse images.
+  try {
+    const key = "latent-session-history-v1";
+    const history = JSON.parse(localStorage.getItem(key) || "[]");
+    history.push({
+      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+      date: new Date(S.startedAt || Date.now()).toISOString(),
+      durationSeconds: Math.round(total),
+      knownSeconds: Math.round(knownTime),
+      unknownSeconds: Math.round(unknownTime),
+      estimatedBehaviorSeconds: Math.round(focused),
+      changedBehaviorSeconds: Math.round(changedTime),
+      blockedSeconds: Math.round(blockedTime),
+      estimatePercent: knownTime > 0 ? Math.round(100 * focused / knownTime) : null,
+      trackingCoveragePercent: total > 0 ? Math.round(100 * knownTime / total) : 0,
+      blockedSites: Object.entries(S.by || {}).map(([site, seconds]) => ({ site, seconds: Math.round(seconds) }))
+    });
+    localStorage.setItem(key, JSON.stringify(history.slice(-120)));
+  } catch (error) { console.warn("Could not save Latent analytics:", error); }
 
   el.pct.textContent =
     knownTime > 0
