@@ -5,18 +5,18 @@ importScripts("rules.js");
 const ports = new Set();
 const BLOCK = chrome.runtime.getURL("blocked.html");
 let rules = [];
-let exerciseBase = null;
+let exerciseBase = null;\nlet paused = false;\nlet blockedCount = 0;
 
 function isExercisePage(url) {
   return !!exerciseBase && typeof url === "string" && url.startsWith(exerciseBase);
 }
 
 async function enforce(tab) {
-  if (!rules.length || !tab || !tab.url || tab.url.startsWith(BLOCK) || isExercisePage(tab.url)) return;
+  if (paused || !rules.length || !tab || !tab.url || tab.url.startsWith(BLOCK) || isExercisePage(tab.url)) return;
   const rule = rules.find((r) => matchesRule(r, tab.url));
   if (!rule) return;
   const dest = `${exerciseBase || BLOCK}?rule=${encodeURIComponent(rule.text)}&u=${encodeURIComponent(tab.url.slice(0, 500))}`;
-  try { await chrome.tabs.update(tab.id, { url: dest }); } catch { /* tab closed */ }
+  try { blockedCount++; await chrome.tabs.update(tab.id, { url: dest }); } catch { /* tab closed */ }
 }
 
 async function sweep() { for (const t of await chrome.tabs.query({})) await enforce(t); }
@@ -48,7 +48,7 @@ chrome.runtime.onConnect.addListener((p) => {
   });
   p.onDisconnect.addListener(() => {
     ports.delete(p);
-    if (!ports.size) { rules = []; exerciseBase = null; }
+    if (!ports.size) { rules = []; exerciseBase = null; paused = false; }
   });
   report();
 });
@@ -58,3 +58,8 @@ chrome.tabs.onUpdated.addListener((id, info, tab) => {
 });
 chrome.tabs.onActivated.addListener(async ({ tabId }) => { try { await enforce(await chrome.tabs.get(tabId)); } catch {} report(); });
 chrome.windows.onFocusChanged.addListener(report);
+
+chrome.runtime.onMessage.addListener((m,s,reply)=>{
+ if(m?.type==="latent:getStatus"){reply({connected:ports.size>0,active:ports.size>0&&rules.length>0,paused,ruleCount:rules.length,blockedCount});return true}
+ if(m?.type==="latent:setPaused"){paused=!!m.paused;if(!paused)sweep().then(report);report();reply({ok:true,paused});return true}
+});
