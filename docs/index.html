@@ -202,7 +202,13 @@ main>header.hero,main>section{transition:opacity .08s linear;will-change:opacity
  panels.forEach((panel,index)=>{stage.appendChild(panel);panel.dataset.storyIndex=String(index);});
  const reduce=window.matchMedia("(prefers-reduced-motion: reduce)");
  let raf=0,locked=false,currentStep=0,touchY=null;
+ let gestureTimer=null,transitionDone=true;
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+ function markWheelGesture(){
+  if(gestureTimer)clearTimeout(gestureTimer);
+  gestureTimer=setTimeout(()=>{gestureTimer=null;maybeUnlock();},700);
+ }
+ function maybeUnlock(){if(transitionDone&&!gestureTimer)locked=false;}
  const stepSize=()=>window.innerHeight||1;
  function inRunway(){
   const top=runway.getBoundingClientRect().top+window.scrollY;
@@ -233,15 +239,16 @@ main>header.hero,main>section{transition:opacity .08s linear;will-change:opacity
   const top=runway.getBoundingClientRect().top+window.scrollY;
   const next=clamp(currentStep+direction,0,panels.length-1);
   if(next===currentStep)return;
-  locked=true;
+  locked=true;transitionDone=false;
   window.scrollTo({top:top+next*stepSize(),behavior:reduce.matches?"auto":"smooth"});
-  window.setTimeout(()=>{locked=false;render();},950);
+  window.setTimeout(()=>{transitionDone=true;maybeUnlock();render();},900);
  }
  function onWheel(event){
   if(!inRunway())return;
-  if(Math.abs(event.deltaY)<8)return;
+  if(Math.abs(event.deltaY)<18)return;
   event.preventDefault();
-  if(locked)return;
+  if(locked){markWheelGesture();return;}
+  markWheelGesture();
   go(event.deltaY>0?1:-1);
  }
  window.addEventListener("wheel",onWheel,{passive:false});
