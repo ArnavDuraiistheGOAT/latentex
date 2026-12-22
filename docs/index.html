@@ -230,15 +230,15 @@ main>header.hero,main>section{transition:opacity .08s linear;will-change:opacity
  function unlockWhenReady(){if(transitionDone&&!quietTimer)locked=false;}
  function noteWheelActivity(){
   if(quietTimer)clearTimeout(quietTimer);
-  quietTimer=setTimeout(()=>{quietTimer=null;unlockWhenReady();},140);
+  quietTimer=setTimeout(()=>{quietTimer=null;unlockWhenReady();},90);
  }
  function go(direction){
   const next=clamp(targetStep+direction,0,panels.length-1);
   if(next===targetStep)return;
   targetStep=next;locked=true;transitionDone=false;
-  clearTimers();
+  if(transitionTimer)clearTimeout(transitionTimer);
   window.scrollTo({top:runwayTop()+targetStep*stepSize(),behavior:"auto"});
-  transitionTimer=setTimeout(()=>{transitionDone=true;unlockWhenReady();schedule();},220);
+  transitionTimer=setTimeout(()=>{transitionDone=true;unlockWhenReady();schedule();},160);
  }
  function onWheel(event){
   if(!inRunway())return;
