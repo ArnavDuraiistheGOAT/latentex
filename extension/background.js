@@ -17,7 +17,8 @@ async function enforce(tab) {
   if (paused || !rules.length || !tab || !tab.url || tab.url.startsWith(BLOCK) || isExercisePage(tab.url)) return;
   const rule = rules.find((r) => matchesRule(r, tab.url));
   if (!rule) return;
-  const dest = `${BLOCK}?rule=${encodeURIComponent(rule.text)}&u=${encodeURIComponent(tab.url.slice(0, 500))}`;
+  const target = exerciseBase || BLOCK;
+  const dest = `${target}?rule=${encodeURIComponent(rule.text)}&u=${encodeURIComponent(tab.url.slice(0, 500))}`;
   try { blockedCount++; await chrome.tabs.update(tab.id, { url: dest }); } catch { /* tab closed */ }
 }
 
