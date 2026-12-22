@@ -241,8 +241,14 @@ main>header.hero,main>section{transition:opacity .08s linear;will-change:opacity
   if(next===targetStep)return;
   targetStep=next;locked=true;transitionDone=false;
   if(transitionTimer)clearTimeout(transitionTimer);
+  // Let the outgoing panel finish fading before the incoming panel begins.
+  panels.forEach(panel=>{panel.style.transitionDelay="0ms";});
+  panels[next].style.transitionDelay="65ms";
   window.scrollTo({top:runwayTop()+targetStep*stepSize(),behavior:"auto"});
-  transitionTimer=setTimeout(()=>{transitionDone=true;unlockWhenReady();schedule();},160);
+  transitionTimer=setTimeout(()=>{
+   panels.forEach(panel=>{panel.style.transitionDelay="0ms";});
+   transitionDone=true;unlockWhenReady();schedule();
+  },180);
  }
  function onWheel(event){
   if(!inRunway())return;
