@@ -355,154 +355,161 @@ video,canvas{border-color:#303338!important}
 
 <style id="latent-editorial-light-theme">
 @import url("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
-:root{
-  color-scheme:light!important;
-  --bg:#fff!important;--surface:#fff!important;--surface2:#f9f9f8!important;
-  --ink:#111!important;--muted:#666!important;--line:rgba(0,0,0,.085)!important;
-  --link:#222!important;--accent:#111!important;--focus:#111!important;
-  --good:#555!important;--warn:#777!important;--idle:#999!important;
-  --lime:#111!important;--cyan:#777!important;--pink:#777!important;
-  --green:#444!important;--blue:#666!important;
-}
-html{color-scheme:light!important;scroll-behavior:smooth;scroll-padding-top:90px}
-body{background:#fff!important;color:#111!important;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
-h1,h2,h3{color:#111!important;letter-spacing:-.045em!important}
-h1{font-weight:600!important;line-height:1.03!important}
-h2{font-weight:600!important;line-height:1.12!important}
-p,li,label,dt,dd{line-height:1.75}
-a{color:#333!important;text-underline-offset:.2em}
-a:hover{color:#000!important}
-main{max-width:1120px!important;margin-inline:auto!important;padding:34px 24px 84px!important}
-section{scroll-margin-top:90px}
-.card,.panel,.calibration-help,.blink-panel,.notice,.demo .frame,.stage-card,.readout,.readout-card,.empty,.stat,.metric-card{
-  background:#f9f9f8!important;border:1px solid rgba(0,0,0,.08)!important;
-  border-radius:16px!important;box-shadow:none!important;
-}
-.muted,.label,.unit,figcaption,.eyebrow{color:#777!important}
-button,.button,.btn,.choice,select,input[type=button],input[type=submit]{
-  -webkit-tap-highlight-color:transparent;border:1px solid rgba(0,0,0,.12)!important;
-  border-radius:999px!important;background:#f4f4f2!important;color:#222!important;
-  box-shadow:none!important;font:600 12px/1.2 Inter,-apple-system,sans-serif!important;
-  padding:12px 18px!important;transition:transform .18s ease,background .18s ease,border-color .18s ease,color .18s ease!important;
-  touch-action:manipulation;
-}
-button.primary,.button.primary,.btn.primary,.topbar nav a.cta{
-  background:#111!important;border-color:#111!important;color:#fff!important;
-  box-shadow:none!important;
-}
-button:hover:not(:disabled),.button:hover,.btn:hover,.choice:hover:not(:disabled){
-  background:#eaeae7!important;border-color:rgba(0,0,0,.2)!important;color:#111!important;
-}
-button.primary:hover:not(:disabled),.button.primary:hover,.btn.primary:hover,.topbar nav a.cta:hover{
-  background:#333!important;border-color:#333!important;color:#fff!important;
-}
-button:active:not(:disabled),.button:active,.btn:active,.choice:active:not(:disabled){transform:scale(.975)!important}
-button:disabled{opacity:.45;cursor:not-allowed;transform:none!important}
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,video:focus-visible{
-  outline:2px solid #777!important;outline-offset:3px
-}
-input,textarea,select{
-  background:#fff!important;color:#111!important;border:1px solid rgba(0,0,0,.13)!important;
-  border-radius:10px!important;padding:11px 13px!important
-}
-textarea{max-width:100%}
-pre{background:#111!important;color:#f4f4f2!important;border:1px solid #111!important;border-radius:12px!important;padding:18px!important;overflow:auto}
-code{font-family:"JetBrains Mono",ui-monospace,monospace!important;font-size:.88em}
-.bar{background:#e7e7e3!important;border-radius:999px!important}
-.bar span,.bar i,.bar>div{background:#111!important;border-radius:999px!important}
-.badge,.pill,.chip,.session-tag,.tag{
-  border:1px solid rgba(0,0,0,.09)!important;border-radius:999px!important;
-  background:#f4f4f2!important;color:#555!important;font-weight:600
-}
-.badge.on,.tag.focus,.session-tag.focus{background:#111!important;color:#fff!important;border-color:#111!important}
-.tag.warm,.session-tag.break,.tag.blue,.session-tag.study{background:#f4f4f2!important;color:#555!important}
-.notice,.calibration-help,.blink-panel{border-radius:14px!important}
-video,canvas{border-color:rgba(0,0,0,.1)!important;border-radius:12px!important}
-.topbar{
-  position:sticky!important;top:0!important;z-index:50!important;
-  background:rgba(255,255,255,.88)!important;-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;
-  border-bottom:1px solid rgba(0,0,0,.07)!important;box-shadow:none!important
-}
-.topbar .wrap{max-width:1120px!important;min-height:68px!important}
-.topbar b{font-family:"Instrument Serif",Georgia,serif!important;font-size:30px!important;font-weight:400!important;letter-spacing:-.03em;color:#111!important}
-.topbar nav a{color:#666!important;font-size:12px!important;text-decoration:none!important}
+:root{color-scheme:light;--paper:#fff;--stone:#f7f7f5;--ink:#151515;--muted:#747474;--line:rgba(0,0,0,.10);--softline:rgba(0,0,0,.065);--serif:"Instrument Serif",Georgia,serif;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:86px}
+body{margin:0;background:var(--paper)!important;color:var(--ink)!important;font-family:var(--sans)!important;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:3px}
+.wrap{max-width:1120px!important;margin-inline:auto!important;padding-inline:28px!important}
+.topbar{position:sticky!important;top:0;z-index:50;background:rgba(255,255,255,.88)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--softline)!important}
+.topbar .wrap{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.topbar b{font-family:var(--serif)!important;font-size:31px!important;font-weight:400!important;letter-spacing:-.035em;color:var(--ink)!important}
+.topbar nav{display:flex;align-items:center;gap:23px;flex-wrap:wrap}
+.topbar nav a{font-size:11px!important;letter-spacing:.01em;color:#6c6c6c!important;text-decoration:none}
 .topbar nav a:hover{color:#111!important}
-.hero{position:relative!important;background:#fff!important;padding:clamp(54px,8vw,104px) 0 70px!important;overflow:hidden}
+.topbar nav a.cta{background:#111!important;color:#fff!important;border-radius:999px;padding:10px 17px!important;transition:transform .2s,background .2s}
+.topbar nav a.cta:hover{background:#333!important;transform:translateY(-1px)}
+.progress{height:2px;background:#111;transform:scaleX(var(--p,0));transform-origin:left;display:block}
+.hero{background:#fff!important;padding:clamp(54px,8vw,100px) 0 70px!important;text-align:center;overflow:hidden}
+.hero .wrap{display:flex!important;flex-direction:column;align-items:center;gap:34px;max-width:900px!important}
+.hero .wrap>div{max-width:760px}
 .hero .fx,.hero .orb,.hero .light,.fx{display:none!important}
-.hero .wrap{display:grid!important;grid-template-columns:1fr!important;justify-items:center!important;gap:38px!important;text-align:center!important;max-width:900px!important}
-.hero .wrap>div{max-width:740px!important}
-.site-name{font-family:"Instrument Serif",Georgia,serif!important;font-size:22px!important;font-weight:400!important;color:#777!important;letter-spacing:0!important;margin-bottom:20px!important}
-.hero h1{font-size:clamp(42px,7vw,76px)!important;letter-spacing:-.06em!important;max-width:780px!important;margin-inline:auto!important}
-.lede{font-size:15px!important;line-height:1.85!important;color:#666!important;max-width:520px!important;margin:20px auto 26px!important}
-.actions{gap:10px!important;align-items:center}
-.hero .demo{width:min(100%,580px)!important;margin:0 auto!important}
-.demo .frame{padding:8px!important;border-radius:18px!important;background:#f4f4f2!important}
-.demo img{display:block;width:100%;height:auto;border-radius:12px!important}
-.demo figcaption{font-size:11px!important;margin-top:12px!important}
-.marquee{background:#f9f9f8!important;border-block:1px solid rgba(0,0,0,.07)!important;padding:12px 0!important}
-.marquee .chip{background:#fff!important;color:#777!important}
-.block{position:relative!important;padding:clamp(60px,8vw,100px) 0!important;background:#fff!important;border:0!important}
-.block:nth-of-type(even){background:#f9f9f8!important}
+.definition{display:flex;align-items:baseline;justify-content:center;gap:9px;flex-wrap:wrap;margin-bottom:28px;color:#777}
+.definition-term{font:italic 32px/1 var(--serif);letter-spacing:-.02em;color:#171717}
+.definition-pron,.definition-pos{font:11px var(--mono);letter-spacing:.015em}
+.definition p{flex-basis:100%;margin:3px 0 0;font:italic 17px var(--serif);color:#777}
+.site-name{font:13px var(--mono)!important;letter-spacing:.08em!important;text-transform:uppercase;color:#888!important;margin:0 0 17px!important}
+h1,h2,h3{color:#111!important}
+.hero h1{font:500 clamp(46px,7vw,78px)/.99 var(--sans)!important;letter-spacing:-.065em!important;max-width:800px;margin:0 auto 19px!important;text-wrap:balance}
+.hero h1 em,.block h2 em,.closing-cta h2 em{font-family:var(--serif);font-weight:400;letter-spacing:-.025em}
+.lede{max-width:570px!important;margin:0 auto 25px!important;font:15px/1.8 var(--sans)!important;color:#666!important}
+.actions{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:12px 19px!important;border-radius:999px!important;border:1px solid #111!important;text-decoration:none!important;font:600 12px var(--sans)!important;transition:transform .2s,background .2s,border-color .2s}
+.btn.primary{background:#111!important;color:#fff!important}
+.btn.secondary{background:#fff!important;color:#333!important;border-color:var(--line)!important}
+.btn:hover{transform:translateY(-2px)}
+.btn.primary:hover{background:#333!important}
+.btn.secondary:hover{background:#f5f5f3!important;border-color:#bbb!important}
+.demo{width:min(100%,470px)!important;margin:0 auto!important}
+.demo .frame{background:#f4f4f2!important;border:1px solid var(--line)!important;border-radius:17px!important;padding:8px!important;box-shadow:0 24px 55px -38px rgba(0,0,0,.32)!important;overflow:hidden}
+.demo img{display:block;width:100%;height:auto;border-radius:10px}
+.demo figcaption{font-size:11px!important;color:#929292!important;margin:11px auto 0!important;max-width:400px}
+.marquee{overflow:hidden;display:grid;gap:8px;padding:14px 0!important;background:#fafaf9!important;border-block:1px solid var(--softline)!important}
+.track{display:flex;gap:9px;width:max-content}
+.track.on{animation:slide 44s linear infinite}
+.track.rev.on{animation-direction:reverse;animation-duration:54s}
+.marquee:hover .track{animation-play-state:paused}
+@keyframes slide{to{transform:translateX(calc(-50% - 4.5px))}}
+.chip{white-space:nowrap;padding:6px 13px!important;border:1px solid var(--softline)!important;border-radius:999px!important;background:#fff!important;color:#777!important;font:10px var(--mono)!important}
+.chip.bad{text-decoration:line-through;text-decoration-color:#aaa;text-decoration-thickness:1px}
+.chip.good{font-family:var(--sans)!important;font-weight:600!important;color:#555!important}
+main{padding:0 0 30px!important}
+.block{padding:clamp(66px,9vw,112px) 0!important;border:0!important;background:#fff!important}
+.block:nth-of-type(even){background:#fafaf9!important}
 .block>.wrap{max-width:1120px!important}
-.block h2{font-size:clamp(30px,4vw,46px)!important}
-.story-grid{gap:clamp(28px,6vw,76px)!important;align-items:center!important}
-.stage-card{overflow:hidden!important;padding:10px!important}
-.stage-card img{border-radius:10px!important}
-.stage-caption{background:#fff!important;border:1px solid rgba(0,0,0,.08)!important;border-radius:12px!important;color:#555!important}
-.story-steps li{border-top:1px solid rgba(0,0,0,.09)!important;padding:20px 0!important}
-.story-steps h3{font-size:17px!important}
-.cols{gap:clamp(28px,6vw,76px)!important}
-.facts li{border-bottom:1px solid rgba(0,0,0,.08)!important;padding:16px 0!important}
-.facts strong{color:#111!important}
-footer{background:#fff!important;border-top:1px solid rgba(0,0,0,.08)!important;color:#888!important;padding:26px 0!important}
-footer .wrap{font-size:11px!important}
-#status,.status{color:#555!important}
-.video-wrap,.stage{background:#111!important;border-radius:14px!important;overflow:hidden}
-.big,.metric{font-variant-numeric:tabular-nums!important;letter-spacing:-.05em!important}
-.grid{gap:14px!important}
-.chart{background:#fff!important}
-table{border-collapse:collapse!important}
-th,td{border-bottom:1px solid rgba(0,0,0,.08)!important}
-th{color:#777!important}
-#profile-content .grid{gap:14px!important}
-#profile-content .card{min-width:0}
-#exerciseTitle{letter-spacing:-.03em!important}
-.choices{gap:9px!important}
-.choice[aria-pressed=true]{background:#111!important;color:#fff!important;border-color:#111!important}
-.stage .badge,.badge,.clock{font-family:"JetBrains Mono",monospace!important;font-variant-numeric:tabular-nums!important}
-@media(max-width:760px){
-  main{padding:24px 16px 60px!important}
-  .topbar .wrap{padding-inline:16px!important}
-  .topbar nav{gap:8px!important;flex-wrap:wrap!important}
-  .hero .wrap{padding-inline:16px!important}
-  .hero h1{font-size:clamp(38px,11vw,58px)!important}
-  .story-grid,.cols,.layout{grid-template-columns:1fr!important}
-  .grid{grid-template-columns:1fr!important}
-  .choices{grid-template-columns:1fr!important}
+.section-kicker{display:flex;align-items:center;gap:12px;margin:0 0 20px!important;color:#898989!important;font:10px var(--mono)!important;letter-spacing:.1em;text-transform:uppercase}
+.section-kicker span{color:#222!important}
+.section-kicker span:first-child:not(:only-child){padding-right:10px;border-right:1px solid var(--line)}
+.block h2{font:500 clamp(35px,5vw,58px)/1.02 var(--sans)!important;letter-spacing:-.06em!important;margin:0 0 30px!important;text-wrap:balance}
+.cols{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(35px,7vw,100px)!important;align-items:start}
+.cols>.intro p:not(.section-kicker){max-width:340px;color:#777!important}
+@media(min-width:840px){.cols>.intro{position:sticky;top:105px;align-self:start}}
+.steps{list-style:none;padding:0;margin:0;max-width:650px}
+.steps li{display:grid;grid-template-columns:42px 1fr;gap:10px;padding:19px 0!important;border-bottom:1px solid var(--softline)!important}
+.steps li:first-child{border-top:1px solid var(--softline)}
+.steps li:before{font:18px var(--serif)!important;color:#888!important}
+.steps h3{font:600 15px var(--sans)!important;letter-spacing:-.025em;margin:0 0 4px!important}
+.steps p{font:13px/1.75 var(--sans)!important;color:#777!important;margin:0}
+.story-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(35px,7vw,95px)!important;align-items:start}
+.stage{position:sticky;top:100px;max-width:480px}
+.stage-card{position:relative;overflow:hidden;border:1px solid var(--line)!important;border-radius:16px!important;background:#f4f4f2!important;padding:8px;box-shadow:0 20px 50px -38px rgba(0,0,0,.28)!important}
+.stage-card img{display:block;width:100%;height:auto;border-radius:10px}
+.spot{outline:2px solid #fff!important;box-shadow:0 0 0 999px rgba(0,0,0,.44)!important}
+.stage-caption{position:absolute;left:16px;right:16px;bottom:16px;display:flex;align-items:center;gap:12px;padding:11px 13px!important;background:rgba(255,255,255,.94)!important;backdrop-filter:blur(12px);border:1px solid rgba(0,0,0,.08)!important;border-radius:10px!important;color:#444!important;font:11px var(--sans)!important}
+.stage-caption b{font:23px var(--serif)!important}
+.rail{display:flex;gap:4px;margin-left:auto}
+.rail i{width:5px;height:5px;border-radius:50%;background:#d1d1ce}
+.rail i.on{background:#111}
+.story-steps li.on h3{color:#111!important}
+.facts{list-style:none;margin:0;padding:0;max-width:650px}
+.facts li{padding:18px 0 18px 0!important;border-bottom:1px solid var(--softline)!important;border-left:0!important;margin:0!important}
+.facts li:first-child{border-top:1px solid var(--softline)}
+.facts strong{display:block;font:600 14px var(--sans)!important;margin-bottom:4px}
+.facts span{font:13px/1.7 var(--sans)!important;color:#777!important}
+.note{font-size:12px!important;color:#777!important;line-height:1.8}
+pre{max-width:680px;background:#111!important;color:#f4f4f2!important;border:1px solid #111!important;border-radius:12px!important;padding:20px!important;font-size:12px!important;line-height:1.7!important}
+code{font-family:var(--mono)!important;font-size:.9em}
+.signal-section{background:#f8f8f6!important}
+.signal-section h2{margin-bottom:42px!important}
+.signal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.signal-grid article{padding:24px 25px 28px 0}
+.signal-grid article+article{border-left:1px solid var(--line);padding-left:25px}
+.signal-number{font:11px var(--mono);color:#999}
+.signal-grid h3{font:600 17px var(--sans);letter-spacing:-.03em;margin:23px 0 8px}
+.signal-grid p{font:13px/1.75 var(--sans);color:#777;margin:0;max-width:300px}
+.signal-footnote{margin:17px 0 0;font:11px/1.7 var(--mono);color:#999}
+.faq-section{background:#fff!important}
+.faq-wrap{display:grid;grid-template-columns:.8fr 1.2fr;gap:clamp(30px,7vw,100px)}
+.faq-intro h2{margin-bottom:13px!important}
+.faq-intro>p:last-child{font-size:13px;color:#777}
+.faq-list{border-top:1px solid var(--line)}
+.faq-list details{border-bottom:1px solid var(--line);padding:0}
+.faq-list summary{position:relative;list-style:none;cursor:pointer;padding:19px 34px 19px 0;font:600 13px var(--sans);letter-spacing:-.01em}
+.faq-list summary::-webkit-details-marker{display:none}
+.faq-list summary:after{content:"+";position:absolute;right:4px;top:16px;font:22px var(--serif);color:#777;transition:transform .2s}
+.faq-list details[open] summary:after{content:"−";transform:rotate(180deg)}
+.faq-list details p{max-width:580px;margin:0;padding:0 30px 19px 0;font:13px/1.8 var(--sans);color:#777}
+.closing-cta{padding:clamp(72px,10vw,125px) 0!important;text-align:center;background:#f7f7f5!important;border-top:1px solid var(--softline)}
+.closing-cta .section-kicker{justify-content:center}
+.closing-cta h2{font:500 clamp(42px,6vw,70px)/1 var(--sans)!important;letter-spacing:-.065em!important;margin:0 0 17px!important}
+.closing-cta>div>p:not(.section-kicker){color:#777;font-size:14px;margin:0 0 24px}
+footer{background:#fff!important;border-top:1px solid var(--softline)!important;padding:22px 0!important;color:#888!important;font:11px var(--mono)!important}
+footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px}
+footer a{color:#666!important;text-decoration:none}
+footer a:hover{color:#111!important}
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--i,0)*65ms)}
+.reveal.in{opacity:1;transform:none}
+@media(max-width:800px){
+ .wrap{padding-inline:20px!important}
+ .topbar .wrap{align-items:center}
+ .topbar nav{gap:10px}
+ .topbar nav a:not(.cta){display:none}
+ .hero{padding-top:55px!important}
+ .hero h1{font-size:clamp(43px,11vw,62px)!important}
+ .story-grid,.cols,.faq-wrap{grid-template-columns:1fr}
+ .stage{position:relative;top:auto;max-width:560px;order:0;margin:0 auto 24px}
+ .story-steps{order:1}
+ .cols>.intro{position:static}
+ .signal-grid{grid-template-columns:1fr}
+ .signal-grid article,.signal-grid article+article{padding:20px 0;border-left:0;border-bottom:1px solid var(--softline)}
+ .signal-grid article:last-child{border-bottom:0}
+ footer .wrap{align-items:flex-start;flex-direction:column}
 }
 @media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}
+ html{scroll-behavior:auto}
+ *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+ .reveal{opacity:1;transform:none}
+ .track.on{animation:none}
 }
 </style>
 </head>
 <body>
 <div class="topbar"><div class="wrap">
-  <b>Latent</b>
+  <b>Latent.</b>
   <nav>
-    <a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="#extension">Extension</a><a href="#run">Run it</a>
-    <a href="analytics.html">Analytics</a><a href="analytics.html">Analytics</a><a href="profile.html">My Profile</a><a href="gaze.html">Eye Gaze</a><a class="cta" href="session.html">Start a session</a>
+    <a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="#extension">Extension</a><a href="analytics.html">Analytics</a><a href="profile.html">Profile</a><a class="cta" href="session.html">Start a session</a>
   </nav>
 </div><i class="progress"></i></div>
 <header class="hero">
   <div class="fx" aria-hidden="true"><div class="orb glow"></div><div class="orb cool"></div><div class="light"></div></div>
   <div class="wrap">
     <div>
-      <p class="site-name">Latent &middot; Active Focus Classifier</p>
-      <h1>Focus detection that never keeps a frame</h1>
-      <p class="lede">A prototype for Latent's study timelapse app. It watches a study session on your own device and draws a timeline of when you were focused and when you weren't. Frames are read, measured, and thrown away.</p>
+      <div class="definition"><span class="definition-term">la·tent</span><span class="definition-pron">/ˈleɪ.tənt/</span><span class="definition-pos">adj.</span><p>Present and real, but hidden.</p></div>
+      <h1>Your effort was always there.<br><em>Make it visible.</em></h1>
+      <p class="lede">Latent uses on-device posture and gaze signals to build a picture of your study sessions. See your patterns, understand your habits, and make it easier to return to the work.</p>
       <div class="actions">
-        <a class="btn primary" href="session.html">Start a study session</a>
-        <a class="btn secondary" href="#extension">Get the browser extension</a>
+        <a class="btn primary" href="session.html">Start a session <span aria-hidden="true">↗</span></a>
+        <a class="btn secondary" href="#how">See how it works</a>
       </div>
     </div>
     <figure class="demo">
@@ -512,7 +519,7 @@ th{color:#777!important}
           <img src="demo.gif" width="800" height="900" alt="Animated demo: a heavily blurred video frame with a timer and a Focus or Idle badge above a line chart. A dashed gray line shows the raw focus probability and a solid green line shows the smoother HMM estimate, which drops when the person looks away and recovers when they return.">
         </picture>
       </div>
-      <figcaption>Output of <code>python main.py --mock</code>. The scene and numbers are synthetic, so you can see the pipeline work before any real video is involved.</figcaption>
+      <figcaption>A sample focus timeline. Demo data is synthetic; live sessions are processed in your browser.</figcaption>
     </figure>
   </div>
 </header>
@@ -525,7 +532,7 @@ th{color:#777!important}
 
   <section class="block" id="how">
     <div class="wrap">
-      <h2>How it works</h2>
+      <p class="section-kicker"><span>01</span> THE PROCESS</p><h2>From a camera signal<br>to a clearer picture.</h2>
       <div class="story-grid">
         <aside class="stage" data-step="1" aria-hidden="true">
           <div class="stage-card">
@@ -550,8 +557,8 @@ th{color:#777!important}
     <div class="fx" aria-hidden="true"><div class="orb lamp"></div></div>
     <div class="wrap cols">
       <div class="intro">
-        <h2>Private by construction</h2>
-        <p>The design assumes the camera feed is sensitive and keeps as little of it as possible.</p>
+        <p class="section-kicker"><span>02</span> YOUR DATA</p><h2>Private by<br>construction.</h2>
+        <p>The camera feed is sensitive. Latent is designed to measure what it needs, without building a library of your images.</p>
       </div>
       <ul class="facts">
         <li><strong>No frames on disk</strong><span>Nothing from the video is ever written out.</span></li>
@@ -566,8 +573,8 @@ th{color:#777!important}
   <section class="block" id="extension">
     <div class="wrap cols">
       <div class="intro">
-        <h2>Bring Latent to your browser</h2>
-        <p>Install the optional extension to apply your distraction block list on other tabs while a Latent study session is running.</p>
+        <p class="section-kicker"><span>03</span> YOUR ENVIRONMENT</p><h2>Make room<br>for the work.</h2>
+        <p>Pair a study session with the optional browser extension to apply your distraction block list while Latent is running.</p>
         <div class="actions" style="margin-top:1.25rem">
           <a class="btn primary" href="https://github.com/ArnavDuraiistheGOAT/latentex/archive/refs/heads/main.zip">Download extension files (.zip)</a>
           <a class="btn secondary" href="https://github.com/ArnavDuraiistheGOAT/latentex/tree/main/extension">View extension folder</a>
@@ -590,7 +597,7 @@ th{color:#777!important}
   <section class="block" id="run">
     <div class="wrap cols">
       <div class="intro">
-        <h2>Run it yourself</h2>
+        <p class="section-kicker"><span>04</span> OPEN SOURCE</p><h2>Run it yourself.</h2>
         <p>Needs Python 3.10 or newer.</p>
       </div>
       <div>
@@ -604,11 +611,47 @@ python main.py --mock</code></pre>
       </div>
     </div>
   </section>
+
+  <section class="block signal-section" id="signals">
+    <div class="wrap">
+      <p class="section-kicker"><span>THE SIGNALS</span> WHAT LATENT CAN OBSERVE</p>
+      <h2>Small signals.<br><em>A more useful picture.</em></h2>
+      <div class="signal-grid">
+        <article><span class="signal-number">01</span><h3>Posture</h3><p>Camera landmarks help estimate whether your position has shifted from your calibrated baseline.</p></article>
+        <article><span class="signal-number">02</span><h3>Head position</h3><p>Head direction and movement provide context about where you appear to be looking.</p></article>
+        <article><span class="signal-number">03</span><h3>Eye gaze</h3><p>Face landmarks estimate eye direction relative to your own calibration—not a universal idea of attention.</p></article>
+      </div>
+      <p class="signal-footnote">These are observable signals, not a measurement of your thoughts or a guarantee that you are concentrating.</p>
+    </div>
+  </section>
+
+  <section class="block faq-section" id="questions">
+    <div class="wrap faq-wrap">
+      <div class="faq-intro"><p class="section-kicker"><span>QUESTIONS</span> A FEW DETAILS</p><h2>Good to know.</h2><p>What the prototype does, and where its limits are.</p></div>
+      <div class="faq-list">
+        <details><summary>Does Latent know whether I am actually focused?</summary><p>No. It estimates visible behavior—such as posture, head position, and eye direction. Looking at a screen does not prove attention, so treat the score as a signal rather than a verdict.</p></details>
+        <details><summary>Are camera frames uploaded or saved?</summary><p>The browser session processes camera landmarks locally. The app is designed not to save camera frames. Calibration and session summaries are stored locally in your browser.</p></details>
+        <details><summary>Why do I need calibration?</summary><p>People sit and look at their work differently. Calibration creates a personal baseline so the estimates can compare your current posture and gaze with your usual setup.</p></details>
+        <details><summary>What does the browser extension do?</summary><p>When connected to an active Latent session, the optional extension applies your block list to selected distracting sites. It is an unpacked developer extension, not a browser-store release.</p></details>
+        <details><summary>Can I use Latent without the extension?</summary><p>Yes. You can use the study session, calibration, profile, and analytics pages without installing the extension.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="closing-cta">
+    <div class="wrap">
+      <p class="section-kicker">LATENT · ACTIVE FOCUS CLASSIFIER</p>
+      <h2>Your effort is real.<br><em>See it for yourself.</em></h2>
+      <p>Start a session and build your first personal baseline.</p>
+      <div class="actions"><a class="btn primary" href="session.html">Start a study session <span aria-hidden="true">↗</span></a><a class="btn secondary" href="analytics.html">View analytics</a></div>
+    </div>
+  </section>
+
 </main>
 
 <footer>
   <div class="wrap">
-    This is an early prototype. <a data-gh href="https://github.com/ArnavDuraiistheGOAT">Source on GitHub</a>.
+    <span>© 2026 Latent · An independent prototype.</span><span><a href="analytics.html">Analytics</a> · <a href="profile.html">Profile</a> · <a href="gaze.html">Eye calibration</a> · <a data-gh href="https://github.com/ArnavDuraiistheGOAT">Source on GitHub</a></span>
   </div>
 </footer>
 <script>
