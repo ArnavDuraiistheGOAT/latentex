@@ -323,84 +323,104 @@ main > section {
   const scroller = document.querySelector("main");
   if (!scroller) return;
 
-  const panels = [...scroller.children].filter(el =>
-    el.matches(".hero, section")
-  );
-  if (panels.length < 2) return;
-
+  const panels = [...scroller.children].filter(el => el.matches(".hero, section"));
+  const howPanel = document.querySelector("#how");
+  const steps = howPanel ? [...howPanel.querySelectorAll(".feature-card")] : [];
   let activeIndex = 0;
+  let stepIndex = 0;
   let locked = false;
-  let accumulatedDelta = 0;
-  let resetTimer = 0;
+  let wheelDelta = 0;
+  let wheelTimer = 0;
+  let touchStartY = 0;
 
-  const updateActive = () => {
+  function syncPanel() {
     const top = scroller.getBoundingClientRect().top;
-    let closest = 0;
-    let distance = Infinity;
-    panels.forEach((panel, index) => {
+    let best = 0, distance = Infinity;
+    panels.forEach((panel, i) => {
       const d = Math.abs(panel.getBoundingClientRect().top - top);
-      if (d < distance) { distance = d; closest = index; }
+      if (d < distance) { best = i; distance = d; }
     });
-    activeIndex = closest;
-  };
+    activeIndex = best;
+    if (panels[activeIndex] === howPanel) {
+      const track = howPanel.querySelector(".horizontal-track");
+      if (track) {
+        const nearest = steps.reduce((bestStep, step, i) => {
+          const d = Math.abs(step.getBoundingClientRect().top - track.getBoundingClientRect().top);
+          return d < bestStep.distance ? { index:i, distance:d } : bestStep;
+        }, { index:0, distance:Infinity });
+        stepIndex = nearest.index;
+      }
+    }
+  }
 
-  const observer = new IntersectionObserver(entries => {
-    if (locked) return;
-    const visible = entries
-      .filter(entry => entry.isIntersecting)
-      .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-    if (visible) activeIndex = panels.indexOf(visible.target);
-  }, { root: scroller, threshold: [0.55, 0.75] });
-  panels.forEach(panel => observer.observe(panel));
-
-  function moveOne(direction) {
-    if (locked) return;
-    updateActive();
-    const next = Math.max(0, Math.min(panels.length - 1, activeIndex + direction));
-    if (next === activeIndex) return;
-
+  function scrollStep(index) {
+    const track = howPanel.querySelector(".horizontal-track");
+    if (!track || !steps[index]) return;
+    stepIndex = index;
     locked = true;
-    activeIndex = next;
-    panels[next].scrollIntoView({ behavior: "smooth", block: "start" });
-    window.setTimeout(() => { locked = false; updateActive(); }, 720);
+    track.scrollTo({ top: steps[index].offsetTop - track.offsetTop, behavior: "smooth" });
+    window.setTimeout(() => { locked = false; }, 520);
+  }
+
+  function scrollPanel(index) {
+    if (index < 0 || index >= panels.length) return;
+    activeIndex = index;
+    locked = true;
+    panels[index].scrollIntoView({ behavior:"smooth", block:"start" });
+    if (panels[index] === howPanel) stepIndex = 0;
+    window.setTimeout(() => { locked = false; syncPanel(); }, 760);
+  }
+
+  function navigate(direction) {
+    if (locked) return;
+    syncPanel();
+    if (panels[activeIndex] === howPanel && steps.length) {
+      const nextStep = stepIndex + direction;
+      if (nextStep >= 0 && nextStep < steps.length) {
+        scrollStep(nextStep);
+        return;
+      }
+    }
+    scrollPanel(activeIndex + direction);
   }
 
   scroller.addEventListener("wheel", event => {
     if (event.ctrlKey || event.metaKey || event.deltaY === 0) return;
-
-    // Let the walkthrough consume scrolling until its own content reaches an edge.
-    const nested = event.target.closest(".horizontal-track, .extension-steps");
-    if (nested) {
-      const atTop = nested.scrollTop <= 1;
-      const atBottom = nested.scrollTop + nested.clientHeight >= nested.scrollHeight - 2;
-      if ((event.deltaY > 0 && !atBottom) || (event.deltaY < 0 && !atTop)) {
-        accumulatedDelta = 0;
-        return;
-      }
-    }
-
     event.preventDefault();
     if (locked) return;
-
-    accumulatedDelta += event.deltaY;
-    window.clearTimeout(resetTimer);
-    resetTimer = window.setTimeout(() => { accumulatedDelta = 0; }, 140);
-
-    if (Math.abs(accumulatedDelta) >= 45) {
-      const direction = accumulatedDelta > 0 ? 1 : -1;
-      accumulatedDelta = 0;
-      moveOne(direction);
+    wheelDelta += event.deltaY;
+    window.clearTimeout(wheelTimer);
+    wheelTimer = window.setTimeout(() => { wheelDelta = 0; }, 130);
+    if (Math.abs(wheelDelta) >= 45) {
+      const direction = wheelDelta > 0 ? 1 : -1;
+      wheelDelta = 0;
+      navigate(direction);
     }
-  }, { passive: false });
+  }, { passive:false });
 
-  // Keep keyboard navigation working one panel at a time.
   scroller.addEventListener("keydown", event => {
-    if (["ArrowDown", "PageDown"].includes(event.key)) {
-      event.preventDefault(); moveOne(1);
-    } else if (["ArrowUp", "PageUp"].includes(event.key)) {
-      event.preventDefault(); moveOne(-1);
+    if (["ArrowDown","PageDown"].includes(event.key)) {
+      event.preventDefault(); navigate(1);
+    } else if (["ArrowUp","PageUp"].includes(event.key)) {
+      event.preventDefault(); navigate(-1);
     }
   });
+
+  scroller.addEventListener("touchstart", event => {
+    touchStartY = event.touches[0].clientY;
+  }, { passive:true });
+
+  scroller.addEventListener("touchend", event => {
+    const delta = touchStartY - event.changedTouches[0].clientY;
+    if (Math.abs(delta) < 45) return;
+    navigate(delta > 0 ? 1 : -1);
+  }, { passive:true });
+
+  const observer = new IntersectionObserver(() => {
+    if (!locked) syncPanel();
+  }, { root:scroller, threshold:[0.55,0.75] });
+  panels.forEach(panel => observer.observe(panel));
+  syncPanel();
 })();
 </script>
 
