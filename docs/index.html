@@ -286,11 +286,10 @@ main>section#how{background:#e8e7e1}
 }
 
 
-.hero-timelapse{position:relative;width:100%;margin:0;overflow:hidden;background:#e8e7e1;border:1px solid #d8d8d0;box-shadow:0 24px 60px rgba(20,22,16,.10)}
-.hero-timelapse video{display:block;width:100%;height:clamp(280px,48svh,470px);object-fit:cover;object-position:center 42%;background:#e8e7e1}
-.hero-timelapse figcaption{display:flex;justify-content:space-between;gap:16px;padding:11px 14px;background:#f6f5f1;font:10px var(--mono);letter-spacing:.04em;color:#777}
-@media(max-width:900px){.hero-grid{grid-template-columns:1fr;max-width:760px;gap:28px}.hero-timelapse{max-width:680px}.hero-timelapse video{height:clamp(220px,38svh,340px)}}
-@media(max-width:760px){.hero-timelapse video{height:clamp(190px,30svh,270px)}.hero-timelapse figcaption{font-size:9px}}
+.hero-timelapse{position:relative;width:clamp(220px,28vw,340px);justify-self:center;margin:0;overflow:hidden;background:#e8e7e1;box-shadow:0 24px 60px rgba(20,22,16,.10)}
+.hero-timelapse video{display:block;width:100%;height:auto;aspect-ratio:9/16;object-fit:cover;object-position:center;background:#e8e7e1}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr;max-width:760px;gap:24px}.hero-timelapse{width:clamp(190px,42vw,290px);justify-self:start}}
+@media(max-width:760px){.hero-timelapse{width:clamp(180px,55vw,250px);justify-self:center}.hero-timelapse video{aspect-ratio:9/16}}
 
 </style>
 </head>
@@ -311,10 +310,9 @@ main>section#how{background:#e8e7e1}
 <div class="actions"><a class="button primary" href="session.html">Start a session <span>↗</span></a><a class="button secondary" href="#how">Explore Latent</a></div>
 </div>
 <figure class="hero-timelapse">
-<video autoplay muted loop playsinline preload="auto" controls aria-label="A timelapse of people studying and working">
+<video autoplay muted loop playsinline preload="auto" aria-label="A timelapse of people studying and working">
 <source src="./timelapse.mp4" type="video/mp4">
 </video>
-<figcaption><span>REAL STUDY MOMENTS</span><span>BUILT FOR INTENTIONAL WORK</span></figcaption>
 </figure>
 </div>
 <div class="ticker hero-ticker" aria-label="Latent features"><div class="wrap"><div class="ticker-track"><span>CALIBRATE TO YOUR BASELINE</span><span>NOTICE YOUR PATTERNS</span><span>REVIEW YOUR SESSIONS</span><span>YOUR DATA STAYS ON YOUR DEVICE</span></div></div></div></header>
