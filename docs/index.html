@@ -272,6 +272,18 @@ main>section#how{background:#e8e7e1}
  #how .fact-list h3{font-size:15px}
  #how .fact-list p{font-size:12px;line-height:1.55}
 }
+
+/* Keep the extension walkthrough in the same split-list layout as Privacy. */
+#extension .fact-list{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+#extension .fact-list li{display:grid;grid-template-columns:42px 1fr;gap:15px;padding:20px 0;border-bottom:1px solid var(--line)}
+#extension .fact-list .num{font:11px var(--mono);color:#999;padding-top:3px}
+#extension .fact-list h3{font-size:16px;margin:0 0 5px;letter-spacing:-.03em}
+#extension .fact-list p{font-size:13px;line-height:1.7;color:#777;margin:0;max-width:500px}
+@media(max-width:760px){
+ #extension .fact-list li{grid-template-columns:34px 1fr;gap:12px;padding:13px 0}
+ #extension .fact-list h3{font-size:15px}
+ #extension .fact-list p{font-size:12px;line-height:1.5}
+}
 </style>
 </head>
 <body>
@@ -314,12 +326,12 @@ main>section#how{background:#e8e7e1}
 <div class="actions extension-actions"><a class="button primary" href="https://github.com/ArnavDuraiistheGOAT/latentex/archive/refs/heads/main.zip">Download extension ↗</a><a class="button secondary" href="https://github.com/ArnavDuraiistheGOAT/latentex/tree/main/extension">View source</a></div>
 <p class="section-intro">The download is the repository ZIP. Extract it, then choose the <code>extension</code> folder when loading the unpacked extension.</p>
 </div>
-<ol class="extension-steps" aria-label="Extension installation steps" tabindex="0">
-<li><div><h3>Download and extract</h3><p>Download the ZIP and extract the <code>latentex-main</code> folder.</p></div></li>
-<li><div><h3>Open extension settings</h3><p>In Chrome, visit <code>chrome://extensions</code>. In Edge, visit <code>edge://extensions</code>.</p></div></li>
-<li><div><h3>Load the extension</h3><p>Enable Developer mode, choose <strong>Load unpacked</strong>, and select the extracted <code>extension</code> folder.</p></div></li>
-<li><div><h3>Connect a session</h3><p>Open Latent's <a href="session.html">study session</a>. Site blocking is active only while the session is connected.</p></div></li>
-</ol><p class="horizontal-scroll-hint extension-scroll-hint">Scroll down to view each step <span aria-hidden="true">→</span></p>
+<ol class="fact-list" aria-label="Extension installation steps">
+<li><span class="num">01</span><div><h3>Download and extract</h3><p>Download the ZIP and extract the <code>latentex-main</code> folder.</p></div></li>
+<li><span class="num">02</span><div><h3>Open extension settings</h3><p>In Chrome, visit <code>chrome://extensions</code>. In Edge, visit <code>edge://extensions</code>.</p></div></li>
+<li><span class="num">03</span><div><h3>Load the extension</h3><p>Enable Developer mode, choose <strong>Load unpacked</strong>, and select the extracted <code>extension</code> folder.</p></div></li>
+<li><span class="num">04</span><div><h3>Connect a session</h3><p>Open Latent's <a href="session.html">study session</a>. Site blocking is active only while the session is connected.</p></div></li>
+</ol>
 </div></section>
 <section id="questions"><div class="wrap faq">
 <div><p class="kicker">04 / QUESTIONS</p><h2 class="section-title">A few<br><em>details.</em></h2></div>
