@@ -253,6 +253,25 @@ main > section {
   main { scroll-behavior:auto; scroll-snap-type:y proximity; }
 }
 
+
+/* Match the experience section to the privacy split layout. */
+main>section#how{background:#e8e7e1}
+#how .wrap.split{width:min(1120px,calc(100% - 48px));grid-template-columns:.85fr 1.15fr;gap:90px;align-items:start}
+#how .split-copy{position:sticky;top:105px}
+#how .split-copy p:last-child{font-size:14px;line-height:1.8;color:#62645e;max-width:330px}
+#how .fact-list{margin:0;padding:0;list-style:none;border-top:1px solid #c9c9c0}
+#how .fact-list li{display:grid;grid-template-columns:42px 1fr;gap:15px;padding:23px 0;border-bottom:1px solid #c9c9c0}
+#how .fact-list .num{font:11px var(--mono);color:#777970;padding-top:3px}
+#how .fact-list h3{font-size:16px;margin:0 0 5px;letter-spacing:-.03em}
+#how .fact-list p{font-size:13px;line-height:1.75;color:#62645e;margin:0;max-width:500px}
+@media(max-width:760px){
+ #how .wrap.split{width:min(100% - 36px,600px);grid-template-columns:1fr;gap:20px}
+ #how .split-copy{position:static}
+ #how .split-copy p:last-child{font-size:12px;line-height:1.55;max-width:100%}
+ #how .fact-list li{grid-template-columns:34px 1fr;gap:12px;padding:15px 0}
+ #how .fact-list h3{font-size:15px}
+ #how .fact-list p{font-size:12px;line-height:1.55}
+}
 </style>
 </head>
 <body>
@@ -274,13 +293,13 @@ main > section {
 <figure class="hero-visual"><img src="demo-still.png" width="800" height="900" alt="Illustrative Latent study-session timeline showing focus estimates over time"><figcaption class="visual-caption">A sample session timeline · illustrative demo data</figcaption></figure>
 </div><div class="ticker hero-ticker" aria-label="Latent features"><div class="wrap"><div class="ticker-track"><span>CALIBRATE TO YOUR BASELINE</span><span>NOTICE YOUR PATTERNS</span><span>REVIEW YOUR SESSIONS</span><span>YOUR DATA STAYS ON YOUR DEVICE</span></div></div></div></header>
 
-<section id="how"><div class="wrap">
-<div class="section-head"><div><p class="kicker">01 / THE EXPERIENCE</p><h2 class="section-title">A clearer view<br>of your <em>work.</em></h2></div><p class="section-intro">Scroll down to move through each stage.</p></div>
-<div class="horizontal-wrap"><div class="horizontal-track" role="region" aria-label="How Latent works — vertical steps" tabindex="0">
-<article class="feature-card"><div class="card-top"><span>01</span></div><div><h3>Calibrate to your baseline.</h3><p>Set a personal reference for posture and gaze. Latent compares later observations with your own starting point.</p></div></article>
-<article class="feature-card"><div class="card-top"><span>02</span></div><div><h3>Notice the small signals.</h3><p>See estimates from posture, head position, and eye direction while you work. They describe visible behavior—not your thoughts.</p></div></article>
-<article class="feature-card"><div class="card-top"><span>03</span></div><div><h3>Learn from your sessions.</h3><p>Review session timelines and history to notice patterns over time, rather than judging a single moment.</p></div></article>
-</div><p class="horizontal-scroll-hint">Scroll down to explore <span aria-hidden="true">→</span></p></div>
+<section id="how"><div class="wrap split">
+<div class="split-copy"><p class="kicker">01 / THE EXPERIENCE</p><h2 class="section-title">A clearer view<br>of your <em>work.</em></h2><p>Three simple stages help you understand your study habits and build a more useful picture of each session.</p></div>
+<ol class="fact-list" aria-label="How Latent works">
+<li><span class="num">01</span><div><h3>Calibrate to your baseline</h3><p>Set a personal reference for posture and gaze. Latent compares later observations with your own starting point.</p></div></li>
+<li><span class="num">02</span><div><h3>Notice the small signals</h3><p>See estimates from posture, head position, and eye direction while you work. They describe visible behavior—not your thoughts.</p></div></li>
+<li><span class="num">03</span><div><h3>Learn from your sessions</h3><p>Review session timelines and history to notice patterns over time, rather than judging a single moment.</p></div></li>
+</ol>
 </div></section>
 <section id="privacy"><div class="wrap split">
 <div class="split-copy"><p class="kicker">02 / PRIVACY</p><h2 class="section-title">Your camera.<br><em>Your control.</em></h2><p>Latent is designed around local processing. Your study environment should stay yours.</p></div>
@@ -324,10 +343,7 @@ main > section {
   if (!scroller) return;
 
   const panels = [...scroller.children].filter(el => el.matches(".hero, section"));
-  const howPanel = document.querySelector("#how");
-  const steps = howPanel ? [...howPanel.querySelectorAll(".feature-card")] : [];
   let activeIndex = 0;
-  let stepIndex = 0;
   let locked = false;
   let wheelDelta = 0;
   let wheelTimer = 0;
@@ -341,25 +357,6 @@ main > section {
       if (d < distance) { best = i; distance = d; }
     });
     activeIndex = best;
-    if (panels[activeIndex] === howPanel) {
-      const track = howPanel.querySelector(".horizontal-track");
-      if (track) {
-        const nearest = steps.reduce((bestStep, step, i) => {
-          const d = Math.abs(step.getBoundingClientRect().top - track.getBoundingClientRect().top);
-          return d < bestStep.distance ? { index:i, distance:d } : bestStep;
-        }, { index:0, distance:Infinity });
-        stepIndex = nearest.index;
-      }
-    }
-  }
-
-  function scrollStep(index) {
-    const track = howPanel.querySelector(".horizontal-track");
-    if (!track || !steps[index]) return;
-    stepIndex = index;
-    locked = true;
-    const targetTop = track.scrollTop + steps[index].getBoundingClientRect().top - track.getBoundingClientRect().top;\n    track.scrollTo({ top: targetTop, behavior: "smooth" });
-    window.setTimeout(() => { locked = false; }, 520);
   }
 
   function scrollPanel(index) {
@@ -367,20 +364,12 @@ main > section {
     activeIndex = index;
     locked = true;
     panels[index].scrollIntoView({ behavior:"smooth", block:"start" });
-    if (panels[index] === howPanel) stepIndex = 0;
     window.setTimeout(() => { locked = false; syncPanel(); }, 760);
   }
 
   function navigate(direction) {
     if (locked) return;
     syncPanel();
-    if (panels[activeIndex] === howPanel && steps.length) {
-      const nextStep = stepIndex + direction;
-      if (nextStep >= 0 && nextStep < steps.length) {
-        scrollStep(nextStep);
-        return;
-      }
-    }
     scrollPanel(activeIndex + direction);
   }
 
