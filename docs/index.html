@@ -358,7 +358,7 @@ main > section {
     if (!track || !steps[index]) return;
     stepIndex = index;
     locked = true;
-    track.scrollTo({ top: steps[index].offsetTop - track.offsetTop, behavior: "smooth" });
+    const targetTop = track.scrollTop + steps[index].getBoundingClientRect().top - track.getBoundingClientRect().top;\n    track.scrollTo({ top: targetTop, behavior: "smooth" });
     window.setTimeout(() => { locked = false; }, 520);
   }
 
