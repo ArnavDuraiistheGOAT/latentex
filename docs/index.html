@@ -296,6 +296,20 @@ main>section#how{background:#e8e7e1}
 @media(max-width:900px){.hero-grid{grid-template-columns:1fr;max-width:760px;gap:14px}.hero-timelapse{width:clamp(190px,42vw,290px);justify-self:start}}
 @media(max-width:760px){.hero-grid{grid-template-columns:1fr;gap:10px}.hero-timelapse{width:clamp(180px,55vw,250px);justify-self:center}.hero-timelapse video{aspect-ratio:9/16}}
 
+/* Give the actual Privacy and Q&A section surfaces a visible charcoal glow. */
+main>section#privacy,
+main>section#questions{
+  background-color:#f6f5f1!important;
+  background-image:radial-gradient(
+    ellipse 88% 82% at 50% 48%,
+    rgba(0,0,0,.20) 0%,
+    rgba(0,0,0,.14) 30%,
+    rgba(0,0,0,.075) 58%,
+    rgba(0,0,0,0) 100%
+  )!important;
+  background-repeat:no-repeat!important;
+}
+
 </style>
 <style id="latent-background-glow">
 /* Put the glow in the page surface itself so it remains visible behind every section. */
