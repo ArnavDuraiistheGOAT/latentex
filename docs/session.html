@@ -249,31 +249,18 @@ th{color:#777!important}
 .settings-disclosure section{padding:0 0 14px}
 @media(max-width:600px){main{padding:1.2rem 1rem 3rem}.settings-disclosure{margin-top:18px}}
 </style><style id="latent-background-glow">
-/* Black ambient glow over the white page surface, not just a dark edge vignette. */
-body{position:relative;isolation:isolate}
-body::before{
-  content:"";
-  position:fixed;
-  inset:-18%;
-  z-index:999;
-  pointer-events:none;
-  background:
-    radial-gradient(ellipse 58% 46% at 50% 48%,
-      rgba(0,0,0,.22) 0%,
-      rgba(0,0,0,.15) 24%,
-      rgba(0,0,0,.075) 46%,
-      rgba(0,0,0,0) 72%);
-  filter:blur(34px);
-  opacity:1;
-}
-@media(max-width:760px){
-  body::before{
-    background:radial-gradient(ellipse 88% 42% at 50% 48%,
-      rgba(0,0,0,.18) 0%,
-      rgba(0,0,0,.11) 34%,
-      rgba(0,0,0,0) 76%);
-    filter:blur(26px);
-  }
+/* Put the glow in the page surface itself so it remains visible behind every section. */
+html,body{background-color:#f6f5f1!important}
+body{
+  background-image:
+    radial-gradient(ellipse 82% 78% at 50% 48%,
+      rgba(0,0,0,.19) 0%,
+      rgba(0,0,0,.13) 28%,
+      rgba(0,0,0,.065) 52%,
+      rgba(0,0,0,0) 82%)!important;
+  background-repeat:no-repeat!important;
+  background-attachment:fixed!important;
+  background-size:100% 100%!important;
 }
 </style>
 
