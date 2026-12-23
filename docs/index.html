@@ -219,7 +219,41 @@ footer a{text-decoration:none;color:#666}
  .extension-steps li{flex-basis:100%;width:100%;min-height:0}
  .horizontal-scroll-hint{font-size:10px}
 }
-\n</style>
+\n
+/* Full-screen vertical section snapping */
+html, body { height:100%; }
+body { overflow:hidden; }
+main {
+  height:calc(100dvh - 70px);
+  overflow-y:auto;
+  overflow-x:hidden;
+  scroll-snap-type:y mandatory;
+  scroll-behavior:smooth;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+}
+main::-webkit-scrollbar { display:none; }
+main > .hero,
+main > section {
+  height:calc(100dvh - 70px);
+  min-height:calc(100dvh - 70px);
+  scroll-snap-align:start;
+  scroll-snap-stop:always;
+}
+@media(max-width:760px) {
+  main { height:calc(100dvh - 70px); }
+  main > .hero,
+  main > section {
+    height:calc(100dvh - 70px);
+    min-height:calc(100dvh - 70px);
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  main { scroll-behavior:auto; scroll-snap-type:y proximity; }
+}
+
+</style>
 </head>
 <body>
 <header class="topbar"><div class="wrap nav">
@@ -282,5 +316,92 @@ footer a{text-decoration:none;color:#666}
 <footer><div class="wrap footer-inner"><span>© 2026 Latent · An independent prototype.</span><span><a href="analytics.html">Analytics</a> · <a href="profile.html">Profile</a> · <a href="gaze.html">Eye calibration</a> · <a href="https://github.com/ArnavDuraiistheGOAT/latentex">Source on GitHub</a></span></div></footer>
 
 
+
+
+<script>
+(() => {
+  const scroller = document.querySelector("main");
+  if (!scroller) return;
+
+  const panels = [...scroller.children].filter(el =>
+    el.matches(".hero, section")
+  );
+  if (panels.length < 2) return;
+
+  let activeIndex = 0;
+  let locked = false;
+  let accumulatedDelta = 0;
+  let resetTimer = 0;
+
+  const updateActive = () => {
+    const top = scroller.getBoundingClientRect().top;
+    let closest = 0;
+    let distance = Infinity;
+    panels.forEach((panel, index) => {
+      const d = Math.abs(panel.getBoundingClientRect().top - top);
+      if (d < distance) { distance = d; closest = index; }
+    });
+    activeIndex = closest;
+  };
+
+  const observer = new IntersectionObserver(entries => {
+    if (locked) return;
+    const visible = entries
+      .filter(entry => entry.isIntersecting)
+      .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+    if (visible) activeIndex = panels.indexOf(visible.target);
+  }, { root: scroller, threshold: [0.55, 0.75] });
+  panels.forEach(panel => observer.observe(panel));
+
+  function moveOne(direction) {
+    if (locked) return;
+    updateActive();
+    const next = Math.max(0, Math.min(panels.length - 1, activeIndex + direction));
+    if (next === activeIndex) return;
+
+    locked = true;
+    activeIndex = next;
+    panels[next].scrollIntoView({ behavior: "smooth", block: "start" });
+    window.setTimeout(() => { locked = false; updateActive(); }, 720);
+  }
+
+  scroller.addEventListener("wheel", event => {
+    if (event.ctrlKey || event.metaKey || event.deltaY === 0) return;
+
+    // Let the walkthrough consume scrolling until its own content reaches an edge.
+    const nested = event.target.closest(".horizontal-track, .extension-steps");
+    if (nested) {
+      const atTop = nested.scrollTop <= 1;
+      const atBottom = nested.scrollTop + nested.clientHeight >= nested.scrollHeight - 2;
+      if ((event.deltaY > 0 && !atBottom) || (event.deltaY < 0 && !atTop)) {
+        accumulatedDelta = 0;
+        return;
+      }
+    }
+
+    event.preventDefault();
+    if (locked) return;
+
+    accumulatedDelta += event.deltaY;
+    window.clearTimeout(resetTimer);
+    resetTimer = window.setTimeout(() => { accumulatedDelta = 0; }, 140);
+
+    if (Math.abs(accumulatedDelta) >= 45) {
+      const direction = accumulatedDelta > 0 ? 1 : -1;
+      accumulatedDelta = 0;
+      moveOne(direction);
+    }
+  }, { passive: false });
+
+  // Keep keyboard navigation working one panel at a time.
+  scroller.addEventListener("keydown", event => {
+    if (["ArrowDown", "PageDown"].includes(event.key)) {
+      event.preventDefault(); moveOne(1);
+    } else if (["ArrowUp", "PageUp"].includes(event.key)) {
+      event.preventDefault(); moveOne(-1);
+    }
+  });
+})();
+</script>
 
 </body></html>
