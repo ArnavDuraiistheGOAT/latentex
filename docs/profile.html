@@ -236,27 +236,34 @@ th{color:#777!important}
 .app-nav a:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 @media(max-width:520px){.app-nav{width:calc(100% - 28px);align-items:flex-start;flex-direction:column;gap:8px;padding:12px 0}.app-nav nav{width:100%;justify-content:space-between;gap:8px}.app-nav nav a{font-size:12px;padding:7px 0}}
 </style><style id="latent-background-glow">
-/* Visible, soft charcoal ambient glow across the full page. */
+/* Black ambient glow over the white page surface, not just a dark edge vignette. */
 body{position:relative;isolation:isolate}
 body::before{
   content:"";
   position:fixed;
-  inset:-8%;
-  z-index:50;
+  inset:-18%;
+  z-index:999;
   pointer-events:none;
-  opacity:.42;
   background:
-    radial-gradient(ellipse 48% 34% at 50% 16%, rgba(0,0,0,.30), transparent 100%),
-    radial-gradient(ellipse 38% 30% at 8% 72%, rgba(0,0,0,.20), transparent 100%),
-    radial-gradient(ellipse 38% 30% at 92% 72%, rgba(0,0,0,.20), transparent 100%);
-  mix-blend-mode:multiply;
+    radial-gradient(ellipse 58% 46% at 50% 48%,
+      rgba(0,0,0,.22) 0%,
+      rgba(0,0,0,.15) 24%,
+      rgba(0,0,0,.075) 46%,
+      rgba(0,0,0,0) 72%);
+  filter:blur(34px);
+  opacity:1;
 }
 @media(max-width:760px){
-  body::before{opacity:.30;background:
-    radial-gradient(ellipse 78% 30% at 50% 12%, rgba(0,0,0,.26), transparent 100%),
-    radial-gradient(ellipse 60% 28% at 50% 88%, rgba(0,0,0,.18), transparent 100%)}
+  body::before{
+    background:radial-gradient(ellipse 88% 42% at 50% 48%,
+      rgba(0,0,0,.18) 0%,
+      rgba(0,0,0,.11) 34%,
+      rgba(0,0,0,0) 76%);
+    filter:blur(26px);
+  }
 }
 </style>
+
 
 </head>
 <body>
