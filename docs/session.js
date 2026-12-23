@@ -57,7 +57,9 @@ const el = Object.fromEntries(
     "blocklist",
     "exstatus",
     "recalibrate",
-    "calibration-help"
+    "calibration-help",
+    "gaze-calibrate",
+    "gaze-calibration-status"
   ].map((id) => [id, document.getElementById(id)])
 );
 
@@ -307,6 +309,128 @@ function scoreGaze(features, profile) {
 }
 
 // --------------------------------------------------
+// IN-APP HEAD AND EYE CALIBRATION
+// --------------------------------------------------
+
+const median = (values) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2
+    ? sorted[middle]
+    : (sorted[middle - 1] + sorted[middle]) / 2;
+};
+
+function updateGazeCalibrationStatus(message) {
+  if (el["gaze-calibration-status"]) {
+    el["gaze-calibration-status"].textContent = message;
+  }
+}
+
+function refreshGazeCalibrationStatus() {
+  const saved = loadGazeCalibration();
+  updateGazeCalibrationStatus(
+    saved
+      ? `Head and eye calibration saved · ${saved.sampleCount || " "} samples · ${new Date(saved.createdAt).toLocaleString()}`
+      : "No head and eye calibration saved yet. Calibrate here before starting a session."
+  );
+}
+
+async function calibrateHeadAndEyes() {
+  if (sess) {
+    updateGazeCalibrationStatus("End the current session before recalibrating.");
+    return;
+  }
+
+  let stream = null;
+  el["gaze-calibrate"].disabled = true;
+  el.start.disabled = true;
+  el.recalibrate.disabled = true;
+
+  try {
+    updateGazeCalibrationStatus("Starting camera and loading face tracking…");
+    stream = await prepareCamera();
+    const faceLm = await getFaceLandmarker();
+
+    const samples = [];
+    const started = performance.now();
+    let lastVideoTime = -1;
+
+    updateGazeCalibrationStatus("Look naturally at the center of your screen and keep your face clearly visible.");
+
+    while (samples.length < 70 && performance.now() - started < 16000) {
+      if (el.live.readyState >= 2 && el.live.currentTime !== lastVideoTime) {
+        lastVideoTime = el.live.currentTime;
+        const result = faceLm.detectForVideo(
+          el.live,
+          Math.round(performance.now())
+        );
+        const features = faceFeatures(result.faceLandmarks?.[0]);
+        if (features) {
+          samples.push(features);
+          updateGazeCalibrationStatus(
+            `Calibrating head and eyes… ${samples.length}/70 samples. Keep a natural, comfortable position.`
+          );
+        }
+      }
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    }
+
+    if (samples.length < 30) {
+      throw new Error("Not enough clear face and eye samples. Improve the lighting, place the camera near eye level, and try again.");
+    }
+
+    const keys = ["eyeX", "eyeY", "headX", "headY", "roll"];
+    const center = {};
+    for (const key of keys) {
+      center[key] = median(samples.map((sample) => sample[key]));
+    }
+
+    const mad = (key) =>
+      median(samples.map((sample) => Math.abs(sample[key] - center[key])));
+    const clamp = (value, min, max) =>
+      Math.max(min, Math.min(max, value));
+
+    const profile = {
+      version: 2,
+      createdAt: new Date().toISOString(),
+      eyeX: center.eyeX,
+      eyeY: center.eyeY,
+      headX: center.headX,
+      headY: center.headY,
+      roll: center.roll,
+      eyeTolX: clamp(3 * mad("eyeX") + 0.055, 0.075, 0.18),
+      eyeTolY: clamp(3 * mad("eyeY") + 0.07, 0.09, 0.22),
+      headTolX: clamp(3 * mad("headX") + 0.035, 0.045, 0.13),
+      headTolY: clamp(3 * mad("headY") + 0.04, 0.05, 0.15),
+      sampleCount: samples.length
+    };
+
+    try {
+      localStorage.setItem(GAZE_KEY, JSON.stringify(profile));
+    } catch {
+      throw new Error("Your browser could not save the calibration. Check that site storage is enabled, then try again.");
+    }
+
+    refreshGazeCalibrationStatus();
+    updateGazeCalibrationStatus("Head and eye calibration saved. You can start your study session now.");
+  } catch (error) {
+    console.error("Head and eye calibration failed:", error);
+    updateGazeCalibrationStatus(`Calibration failed: ${error.message}`);
+  } finally {
+    stream?.getTracks().forEach((track) => track.stop());
+    if (faceLandmarker) {
+      try { faceLandmarker.close(); } catch {}
+      faceLandmarker = null;
+    }
+    el.live.srcObject = null;
+    el.stage.hidden = true;
+    el["gaze-calibrate"].disabled = false;
+    el.start.disabled = false;
+    el.recalibrate.disabled = false;
+  }
+}
+
+// --------------------------------------------------
 // CAMERA CALIBRATION
 // --------------------------------------------------
 
@@ -529,6 +653,14 @@ async function start() {
       );
     }
 
+    if (!loadGazeCalibration()) {
+      el.status.textContent = "Calibrate your head and eyes using the button above before starting your session.";
+      el["gaze-calibrate"].scrollIntoView({ behavior: "smooth", block: "center" });
+      el.start.disabled = false;
+      el.recalibrate.disabled = false;
+      return;
+    }
+
     el.status.textContent =
       "Loading computer vision model...";
 
@@ -544,7 +676,7 @@ async function start() {
     let calibration = loadCalibration();
     const gazeCalibration = loadGazeCalibration();
     if (!gazeCalibration) {
-      throw new Error("Complete Head & Eye Tracking calibration first: open gaze.html, select “Calibrate head + eyes”, then return here.");
+      throw new Error("Head and eye calibration is missing. Use the in-app calibration button and try again.");
     }
     const faceLm = await getFaceLandmarker();
 
@@ -1412,6 +1544,8 @@ el.recalibrate.addEventListener(
 // EVENT LISTENERS
 // --------------------------------------------------
 
+el["gaze-calibrate"].addEventListener("click", calibrateHeadAndEyes);
+
 el.start.addEventListener(
   "click",
   start
@@ -1464,6 +1598,7 @@ document
 // INITIALIZATION
 // --------------------------------------------------
 
+refreshGazeCalibrationStatus();
 showEx();
 
 el.stop.hidden = true;
