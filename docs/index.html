@@ -287,10 +287,11 @@ main>section#how{background:#e8e7e1}
 
 
 .hero-grid{gap:clamp(14px,2vw,24px)}
-.hero-timelapse{position:relative;width:clamp(220px,28vw,340px);justify-self:center;margin:0;overflow:hidden;background:#e8e7e1;border-radius:18px;box-shadow:0 24px 60px rgba(20,22,16,.10)}
+.hero-grid{max-width:900px;margin-inline:auto;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:36px}
+.hero-timelapse{position:relative;width:clamp(220px,28vw,300px);justify-self:start;margin:0;overflow:hidden;background:#e8e7e1;border-radius:18px;box-shadow:0 24px 60px rgba(20,22,16,.10)}
 .hero-timelapse video{display:block;width:100%;height:auto;aspect-ratio:9/16;object-fit:cover;object-position:center;background:#e8e7e1}
 @media(max-width:900px){.hero-grid{grid-template-columns:1fr;max-width:760px;gap:14px}.hero-timelapse{width:clamp(190px,42vw,290px);justify-self:start}}
-@media(max-width:760px){.hero-grid{gap:10px}.hero-timelapse{width:clamp(180px,55vw,250px);justify-self:center}.hero-timelapse video{aspect-ratio:9/16}}
+@media(max-width:760px){.hero-grid{grid-template-columns:1fr;gap:10px}.hero-timelapse{width:clamp(180px,55vw,250px);justify-self:center}.hero-timelapse video{aspect-ratio:9/16}}
 
 </style>
 </head>
