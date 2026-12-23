@@ -30,7 +30,7 @@ a{color:inherit}
 .definition strong{font:italic 24px var(--serif);color:var(--ink)}
 .definition span{font:11px var(--mono)}
 h1{font:500 clamp(56px,8vw,100px)/.91 var(--sans);letter-spacing:-.085em;margin:0 0 28px;max-width:720px}
-h1 em,.section-title em{font-family:var(--serif);font-weight:400;letter-spacing:-.045em}
+h1 em,.section-title em{font-family:var(--serif);font-weight:400;letter-spacing:-.045em;color:#b08a3e}
 .lede{font-size:16px;line-height:1.8;color:#666;max-width:470px;margin:0 0 30px}
 .actions{display:flex;gap:10px;flex-wrap:wrap}
 .button{display:inline-flex;align-items:center;justify-content:center;gap:12px;padding:14px 19px;border:1px solid var(--ink);border-radius:3px;text-decoration:none;font-size:13px;font-weight:600;transition:background .2s,color .2s,transform .2s}
@@ -284,6 +284,49 @@ main>section#how{background:#e8e7e1}
  #extension .fact-list h3{font-size:15px}
  #extension .fact-list p{font-size:12px;line-height:1.5}
 }
+
+/* Analytics preview: an animated, clearly labeled sample visualization. */
+#analytics-preview{background:#f0efe9}
+#analytics-preview .analytics-preview-wrap{display:grid;grid-template-columns:.78fr 1.22fr;gap:clamp(36px,7vw,88px);align-items:center}
+#analytics-preview .analytics-preview-copy{max-width:390px}
+#analytics-preview .analytics-preview-copy>p:not(.kicker){font-size:14px;line-height:1.85;color:#686a63;margin:20px 0 25px}
+.analytics-preview-visual{display:grid;gap:14px;min-width:0}
+.preview-chart-card,.preview-rate-card{background:#f8f7f3;border:1px solid #d9d8d0}
+.preview-chart-card{padding:20px 22px 13px}
+.preview-chart-head,.preview-chart-foot{display:flex;justify-content:space-between;gap:12px;font:10px var(--mono);letter-spacing:.08em;color:#888980}
+.preview-line-chart{display:block;width:100%;height:auto;margin:14px 0 4px;overflow:visible}
+.chart-guides path{fill:none;stroke:#deddd5;stroke-width:1}
+.preview-chart-line{fill:none;stroke:#252620;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1100;stroke-dashoffset:1100;animation:preview-line-reveal 2.5s cubic-bezier(.22,.7,.2,1) .25s forwards}
+.preview-chart-dot{fill:#b08a3e;stroke:#f8f7f3;stroke-width:3}
+.preview-rate-card{display:flex;align-items:center;justify-content:space-between;padding:17px 22px}
+.preview-rate-copy{display:grid;gap:5px}
+.preview-rate-label{font:10px var(--mono);letter-spacing:.1em;color:#777970}
+.preview-rate-note{font-size:12px;color:#92938b}
+.preview-rate-ring{position:relative;width:112px;height:112px;flex:0 0 112px}
+.preview-rate-ring svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.rate-ring-track,.rate-ring-progress{fill:none;stroke-width:5}
+.rate-ring-track{stroke:#deddd5}
+.rate-ring-progress{stroke:#252620;stroke-linecap:round;stroke-dasharray:289.03;stroke-dashoffset:289.03;transition:stroke-dashoffset 1.8s cubic-bezier(.2,.75,.2,1)}
+.preview-rate-value{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.preview-rate-value strong{font:36px/1 var(--serif);letter-spacing:-.04em;color:#252620}
+.preview-rate-value span{font:8px var(--mono);letter-spacing:.1em;color:#85867e;margin-top:5px}
+@keyframes preview-line-reveal{to{stroke-dashoffset:0}}
+@media(max-width:760px){
+ #analytics-preview .analytics-preview-wrap{grid-template-columns:1fr;gap:22px}
+ #analytics-preview .analytics-preview-copy{max-width:100%}
+ #analytics-preview .analytics-preview-copy>p:not(.kicker){font-size:12px;line-height:1.55;margin:12px 0 15px}
+ .analytics-preview-visual{gap:9px}
+ .preview-chart-card{padding:13px 14px 10px}
+ .preview-line-chart{margin:8px 0 2px}
+ .preview-rate-card{padding:10px 14px}
+ .preview-rate-ring{width:88px;height:88px;flex-basis:88px}
+ .preview-rate-value strong{font-size:30px}
+}
+@media(prefers-reduced-motion:reduce){
+ .preview-chart-line{animation:none;stroke-dashoffset:0}
+ .rate-ring-progress{transition:none}
+}
+
 </style>
 </head>
 <body>
@@ -313,8 +356,43 @@ main>section#how{background:#e8e7e1}
 <li><span class="num">03</span><div><h3>Learn from your sessions</h3><p>Review session timelines and history to notice patterns over time, rather than judging a single moment.</p></div></li>
 </ol>
 </div></section>
+
+<section id="analytics-preview" aria-labelledby="analytics-preview-title">
+ <div class="wrap analytics-preview-wrap">
+  <div class="analytics-preview-copy">
+   <p class="kicker">02 / YOUR PROGRESS</p>
+   <h2 class="section-title" id="analytics-preview-title">See your <em>patterns.</em></h2>
+   <p>Small signals become easier to understand when you can see them over time. Explore your session estimates, tracking coverage, and trends in one place.</p>
+   <a class="button primary" href="analytics.html">Explore analytics <span>↗</span></a>
+  </div>
+  <div class="analytics-preview-visual">
+   <div class="preview-chart-card">
+    <div class="preview-chart-head"><span>SESSION TREND</span><span>ILLUSTRATIVE DATA</span></div>
+    <svg class="preview-line-chart" viewBox="0 0 640 220" role="img" aria-label="Animated illustrative line chart showing a changing trend over time">
+     <g class="chart-guides"><path d="M0 35H640 M0 90H640 M0 145H640 M0 200H640"/></g>
+     <path class="preview-chart-line" d="M8 165 C48 160 58 115 105 128 S165 160 205 112 S265 76 305 104 S365 139 405 82 S470 55 505 78 S570 122 632 34"/>
+     <circle class="preview-chart-dot" r="6">
+      <animateMotion dur="6s" repeatCount="indefinite" path="M8 165 C48 160 58 115 105 128 S165 160 205 112 S265 76 305 104 S365 139 405 82 S470 55 505 78 S570 122 632 34"/>
+     </circle>
+    </svg>
+    <div class="preview-chart-foot"><span>EARLIER</span><span>RECENT</span></div>
+   </div>
+   <div class="preview-rate-card">
+    <div class="preview-rate-copy"><span class="preview-rate-label">SAMPLE FOCUS RATE</span><span class="preview-rate-note">Illustrative demo value</span></div>
+    <div class="preview-rate-ring" role="img" aria-label="Illustrative sample focus rate">
+     <svg viewBox="0 0 120 120" aria-hidden="true">
+      <circle class="rate-ring-track" cx="60" cy="60" r="46"/>
+      <circle class="rate-ring-progress" id="home-rate-ring" cx="60" cy="60" r="46"/>
+     </svg>
+     <div class="preview-rate-value"><strong id="home-rate-value">—</strong><span>ESTIMATE</span></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
 <section id="privacy"><div class="wrap split">
-<div class="split-copy"><p class="kicker">02 / PRIVACY</p><h2 class="section-title">Your camera.<br><em>Your control.</em></h2><p>Latent is designed around local processing. Your study environment should stay yours.</p></div>
+<div class="split-copy"><p class="kicker">03 / PRIVACY</p><h2 class="section-title">Your camera.<br><em>Your control.</em></h2><p>Latent is designed around local processing. Your study environment should stay yours.</p></div>
 <ul class="fact-list">
 <li><span class="num">01</span><div><h3>Processing in your browser</h3><p>Camera-based landmarks are processed on your device during a session. The app does not need to upload video to estimate posture or gaze.</p></div></li>
 <li><span class="num">02</span><div><h3>No saved camera recordings</h3><p>Latent does not create a library of camera frames. Temporary frame data is used only while processing the live session.</p></div></li>
@@ -322,7 +400,7 @@ main>section#how{background:#e8e7e1}
 </ul>
 </div></section>
 <section id="extension"><div class="wrap split">
-<div class="split-copy"><p class="kicker">03 / YOUR ENVIRONMENT</p><h2 class="section-title">Make room<br>for <em>the work.</em></h2><p>Use the optional browser extension to apply your distraction block list while a Latent study session is running.</p>
+<div class="split-copy"><p class="kicker">04 / YOUR ENVIRONMENT</p><h2 class="section-title">Make room<br>for <em>the work.</em></h2><p>Use the optional browser extension to apply your distraction block list while a Latent study session is running.</p>
 <div class="actions extension-actions"><a class="button primary" href="https://github.com/ArnavDuraiistheGOAT/latentex/archive/refs/heads/main.zip">Download extension ↗</a><a class="button secondary" href="https://github.com/ArnavDuraiistheGOAT/latentex/tree/main/extension">View source</a></div>
 <p class="section-intro">The download is the repository ZIP. Extract it, then choose the <code>extension</code> folder when loading the unpacked extension.</p>
 </div>
@@ -334,7 +412,7 @@ main>section#how{background:#e8e7e1}
 </ol>
 </div></section>
 <section id="questions"><div class="wrap faq">
-<div><p class="kicker">04 / QUESTIONS</p><h2 class="section-title">A few<br><em>details.</em></h2></div>
+<div><p class="kicker">05 / QUESTIONS</p><h2 class="section-title">A few<br><em>details.</em></h2></div>
 <div class="faq-list">
 <details><summary>Does Latent know whether I am actually focused?</summary><p>No. It estimates visible behavior such as posture, head position, and eye direction. Looking at a screen does not prove attention, so treat the score as a signal—not a verdict.</p></details>
 <details><summary>Why do I need calibration?</summary><p>People sit and look at their work differently. Calibration creates a personal baseline for comparing later posture and gaze estimates.</p></details>
@@ -422,6 +500,24 @@ main>section#how{background:#e8e7e1}
   }, { root:scroller, threshold:[0.55,0.75] });
   panels.forEach(panel => observer.observe(panel));
   syncPanel();
+})();
+</script>
+
+
+<script>
+(() => {
+ const value = document.getElementById("home-rate-value");
+ const ring = document.getElementById("home-rate-ring");
+ if (!value || !ring) return;
+ const rate = 68 + Math.floor(Math.random() * 25);
+ const circumference = 2 * Math.PI * 46;
+ value.textContent = rate + "%";
+ ring.style.strokeDasharray = circumference.toFixed(2);
+ const reveal = () => {
+  ring.style.strokeDashoffset = (circumference * (1 - rate / 100)).toFixed(2);
+ };
+ if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) reveal();
+ else requestAnimationFrame(() => requestAnimationFrame(reveal));
 })();
 </script>
 
