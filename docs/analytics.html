@@ -236,6 +236,28 @@ body{
 </style>
 
 
+
+<style id="latent-black-highlights">
+/* Soft charcoal highlights applied to the light page surfaces themselves. */
+body,
+main > section:not(.closing),
+main > .block,
+.hero,
+#how,
+#privacy,
+#extension,
+#questions,
+.chart,
+.panel,
+.card,
+.surface,
+footer {
+  background-image:
+    radial-gradient(ellipse 76% 68% at 50% 46%, rgba(0,0,0,.075) 0%, rgba(0,0,0,.038) 43%, rgba(0,0,0,0) 82%),
+    radial-gradient(ellipse 54% 48% at 8% 92%, rgba(0,0,0,.035) 0%, rgba(0,0,0,0) 78%) !important;
+  background-repeat: no-repeat !important;
+}
+</style>
 </head><body><header class="app-nav"><a class="app-brand" href="index.html">Latent.</a><nav aria-label="Main navigation"><a href="index.html">Home</a><a href="session.html">Session</a><a href="analytics.html" aria-current="page">Analytics</a><a href="profile.html">Profile</a></nav></header><main>
 <p class="eyebrow">Your study patterns</p><h1>Analytics</h1><p class="muted">Explore your study patterns across sessions. These metrics describe visible behavior and tracking availability—not actual attention.</p>
 <div class="actions"><a href="session.html">Start a session →</a><button id="export">Export data</button><button id="clear" class="danger">Clear history</button></div>
