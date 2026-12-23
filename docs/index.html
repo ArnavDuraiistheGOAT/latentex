@@ -297,6 +297,21 @@ main>section#how{background:#e8e7e1}
 @media(max-width:760px){.hero-grid{grid-template-columns:1fr;gap:10px}.hero-timelapse{width:clamp(180px,55vw,250px);justify-self:center}.hero-timelapse video{aspect-ratio:9/16}}
 
 </style>
+<style id="latent-background-glow">
+/* A restrained charcoal vignette adds depth while preserving each page's palette. */
+html{background-color:var(--paper,#fff)}
+body{
+  background-image:
+    radial-gradient(ellipse 88% 72% at 50% 42%, transparent 48%, rgba(0,0,0,.075) 100%) !important;
+  background-attachment:fixed !important;
+}
+@media(max-width:760px){
+  body{
+    background-image:
+      radial-gradient(ellipse 115% 88% at 50% 42%, transparent 52%, rgba(0,0,0,.055) 100%) !important;
+  }
+}
+</style>
 </head>
 <body>
 <header class="topbar"><div class="wrap nav">
