@@ -296,7 +296,7 @@ main>section#how{background:#e8e7e1}
 .preview-chart-head,.preview-chart-foot{display:flex;justify-content:space-between;gap:12px;font:10px var(--mono);letter-spacing:.08em;color:#888980}
 .preview-line-chart{display:block;width:100%;height:auto;margin:14px 0 4px;overflow:visible}
 .chart-guides path{fill:none;stroke:#deddd5;stroke-width:1}
-.preview-chart-line{fill:none;stroke:#252620;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1100;stroke-dashoffset:1100;animation:preview-line-reveal 2.5s cubic-bezier(.22,.7,.2,1) .25s forwards}
+.preview-chart-line{fill:none;stroke:#252620;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1100;stroke-dashoffset:1100;animation:preview-line-reveal 3.2s cubic-bezier(.22,.7,.2,1) .35s forwards}
 .preview-chart-dot{fill:#b08a3e;stroke:#f8f7f3;stroke-width:3}
 .preview-rate-card{display:flex;align-items:center;justify-content:space-between;padding:17px 22px}
 .preview-rate-copy{display:grid;gap:5px}
@@ -306,7 +306,7 @@ main>section#how{background:#e8e7e1}
 .preview-rate-ring svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
 .rate-ring-track,.rate-ring-progress{fill:none;stroke-width:5}
 .rate-ring-track{stroke:#deddd5}
-.rate-ring-progress{stroke:#252620;stroke-linecap:round;stroke-dasharray:289.03;stroke-dashoffset:289.03;transition:stroke-dashoffset 1.8s cubic-bezier(.2,.75,.2,1)}
+.rate-ring-progress{stroke:#252620;stroke-linecap:round;stroke-dasharray:289.03;stroke-dashoffset:289.03;transition:stroke-dashoffset 2.6s cubic-bezier(.22,.7,.2,1) .25s}
 .preview-rate-value{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .preview-rate-value strong{font:36px/1 var(--serif);letter-spacing:-.04em;color:#252620}
 .preview-rate-value span{font:8px var(--mono);letter-spacing:.1em;color:#85867e;margin-top:5px}
@@ -372,19 +372,19 @@ main>section#how{background:#e8e7e1}
      <g class="chart-guides"><path d="M0 35H640 M0 90H640 M0 145H640 M0 200H640"/></g>
      <path class="preview-chart-line" d="M8 165 C48 160 58 115 105 128 S165 160 205 112 S265 76 305 104 S365 139 405 82 S470 55 505 78 S570 122 632 34"/>
      <circle class="preview-chart-dot" r="6">
-      <animateMotion dur="6s" repeatCount="indefinite" path="M8 165 C48 160 58 115 105 128 S165 160 205 112 S265 76 305 104 S365 139 405 82 S470 55 505 78 S570 122 632 34"/>
+      <animateMotion dur="3.2s" begin=".35s" fill="freeze" path="M8 165 C48 160 58 115 105 128 S165 160 205 112 S265 76 305 104 S365 139 405 82 S470 55 505 78 S570 122 632 34"/>
      </circle>
     </svg>
     <div class="preview-chart-foot"><span>EARLIER</span><span>RECENT</span></div>
    </div>
    <div class="preview-rate-card">
-    <div class="preview-rate-copy"><span class="preview-rate-label">SAMPLE FOCUS RATE</span><span class="preview-rate-note">Illustrative demo value</span></div>
-    <div class="preview-rate-ring" role="img" aria-label="Illustrative sample focus rate">
+    <div class="preview-rate-copy"><span class="preview-rate-label">SAMPLE FOCUS RATE</span><span class="preview-rate-note">Illustrative progress</span></div>
+    <div class="preview-rate-ring" role="img" aria-label="Illustrative focus estimate, counting from 1 to 74 percent">
      <svg viewBox="0 0 120 120" aria-hidden="true">
       <circle class="rate-ring-track" cx="60" cy="60" r="46"/>
       <circle class="rate-ring-progress" id="home-rate-ring" cx="60" cy="60" r="46"/>
      </svg>
-     <div class="preview-rate-value"><strong id="home-rate-value">—</strong><span>ESTIMATE</span></div>
+     <div class="preview-rate-value"><strong id="home-rate-value">1%</strong><span>ESTIMATE</span></div>
     </div>
    </div>
   </div>
@@ -509,15 +509,30 @@ main>section#how{background:#e8e7e1}
  const value = document.getElementById("home-rate-value");
  const ring = document.getElementById("home-rate-ring");
  if (!value || !ring) return;
- const rate = 68 + Math.floor(Math.random() * 25);
+ const target = 74;
+ const startValue = 1;
  const circumference = 2 * Math.PI * 46;
- value.textContent = rate + "%";
  ring.style.strokeDasharray = circumference.toFixed(2);
- const reveal = () => {
-  ring.style.strokeDashoffset = (circumference * (1 - rate / 100)).toFixed(2);
+ ring.style.strokeDashoffset = circumference.toFixed(2);
+ value.textContent = startValue + "%";
+ const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const duration = 2600;
+ const begin = () => {
+  ring.style.strokeDashoffset = (circumference * (1 - target / 100)).toFixed(2);
+  if (reduced) { value.textContent = target + "%"; return; }
+  const started = performance.now();
+  const tick = now => {
+   const progress = Math.min(1, (now - started) / duration);
+   const eased = 1 - Math.pow(1 - progress, 3);
+   const current = Math.round(startValue + (target - startValue) * eased);
+   value.textContent = current + "%";
+   if (progress < 1) requestAnimationFrame(tick);
+   else value.textContent = target + "%";
+  };
+  requestAnimationFrame(tick);
  };
- if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) reveal();
- else requestAnimationFrame(() => requestAnimationFrame(reveal));
+ if (reduced) begin();
+ else requestAnimationFrame(() => requestAnimationFrame(begin));
 })();
 </script>
 
