@@ -248,7 +248,22 @@ th{color:#777!important}
 .settings-disclosure[open] summary:after{content:"−"}
 .settings-disclosure section{padding:0 0 14px}
 @media(max-width:600px){main{padding:1.2rem 1rem 3rem}.settings-disclosure{margin-top:18px}}
-</style></head>
+</style><style id="latent-background-glow">
+/* A restrained charcoal vignette adds depth while preserving each page's palette. */
+html{background-color:var(--paper,#fff)}
+body{
+  background-image:
+    radial-gradient(ellipse 88% 72% at 50% 42%, transparent 48%, rgba(0,0,0,.075) 100%) !important;
+  background-attachment:fixed !important;
+}
+@media(max-width:760px){
+  body{
+    background-image:
+      radial-gradient(ellipse 115% 88% at 50% 42%, transparent 52%, rgba(0,0,0,.055) 100%) !important;
+  }
+}
+</style>
+</head>
 <body>
 <header class="app-nav"><a class="app-brand" href="index.html">Latent.</a><nav aria-label="Main navigation"><a href="index.html">Home</a><a href="session.html" aria-current="page">Session</a><a href="analytics.html">Analytics</a><a href="profile.html">Profile</a></nav></header>
 <main>
