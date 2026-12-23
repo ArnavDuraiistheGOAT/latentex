@@ -239,7 +239,7 @@ th{color:#777!important}
 .app-nav nav a[aria-current=page]{color:var(--ink,#171816)!important;border-bottom:2px solid var(--accent,#a8c85c)}
 .app-nav a:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 @media(max-width:520px){.app-nav{width:calc(100% - 28px);align-items:flex-start;flex-direction:column;gap:8px;padding:12px 0}.app-nav nav{width:100%;justify-content:space-between;gap:8px}.app-nav nav a{font-size:12px;padding:7px 0}}
-</style>\n<style id="session-ux-polish">
+</style><style id="session-ux-polish">
 .step-label{font:600 11px/1.4 system-ui,sans-serif;letter-spacing:.12em;color:var(--muted);margin:26px 0 8px}
 .settings-disclosure{margin:24px 0 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 16px}
 .settings-disclosure summary{cursor:pointer;list-style:none;padding:14px 0;font-weight:650}
@@ -248,7 +248,7 @@ th{color:#777!important}
 .settings-disclosure[open] summary:after{content:"−"}
 .settings-disclosure section{padding:0 0 14px}
 @media(max-width:600px){main{padding:1.2rem 1rem 3rem}.settings-disclosure{margin-top:18px}}
-</style>\n</head>
+</style></head>
 <body>
 <header class="app-nav"><a class="app-brand" href="index.html">latent<span>.</span></a><nav aria-label="Main navigation"><a href="index.html">Home</a><a href="session.html" aria-current="page">Session</a><a href="analytics.html">Analytics</a><a href="profile.html">Profile</a></nav></header>
 <main>
@@ -289,7 +289,7 @@ th{color:#777!important}
     <p class="muted">Calibration measures visible behavior. It cannot determine whether you are actually concentrating.</p>
   </section>
 
-  <p class="step-label">READY WHEN YOU ARE · CAMERA-BASED SESSION</p>\n  <div class="controls">
+  <p class="step-label">READY WHEN YOU ARE · CAMERA-BASED SESSION</p>  <div class="controls">
     <button id="start" class="primary" type="button">Start session</button>
     <button id="recalibrate" type="button">Recalibrate</button>
     <button id="stop" type="button" hidden>End session</button>
@@ -310,7 +310,7 @@ th{color:#777!important}
 
   <canvas id="livechart" class="chart" width="1000" height="240" hidden></canvas>
 
-  <section id="report" hidden>\n    <p class="step-label">SESSION COMPLETE · REVIEW</p>
+  <section id="report" hidden>    <p class="step-label">SESSION COMPLETE · REVIEW</p>
     <h2>Your session</h2>
     <div class="big" id="pct">0%</div>
     <p class="muted">Estimated share of classifiable time that matched your calibrated behavior baseline. This is not a measurement of thoughts or actual concentration.</p>
