@@ -24,7 +24,7 @@ a{color:inherit}
 .navlinks a:hover{color:#111}
 .navlinks .navcta{padding:11px 17px;background:var(--ink);color:white;border-radius:3px}
 .hero{min-height:calc(100svh - 70px);padding:clamp(76px,11vw,110px) 0 70px;display:flex;flex-direction:column;justify-content:center;scroll-snap-align:start;scroll-snap-stop:always}
-.hero-grid{display:grid;grid-template-columns:1fr;gap:0;align-items:center;max-width:900px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(360px,.95fr);gap:clamp(36px,5vw,76px);align-items:center;width:100%;max-width:1400px}
 .eyebrow,.kicker{font:11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .definition{display:flex;align-items:baseline;gap:10px;margin-bottom:26px;color:#777}
 .definition strong{font:italic 24px var(--serif);color:var(--ink)}
@@ -286,13 +286,11 @@ main>section#how{background:#e8e7e1}
 }
 
 
-.timelapse-panel{display:flex;flex-direction:column;justify-content:center}
-.timelapse-panel .wrap{width:min(1120px,calc(100% - 48px))}
-.timelapse-panel .section-title{font-size:clamp(42px,6vw,68px);margin:10px 0 24px}
-.hero-timelapse{position:relative;width:min(100%,900px);margin:0;overflow:hidden;background:#e8e7e1;border:1px solid #d8d8d0;box-shadow:0 24px 60px rgba(20,22,16,.10)}
-.hero-timelapse video{display:block;width:100%;height:clamp(260px,48svh,440px);object-fit:cover;object-position:center 42%}
+.hero-timelapse{position:relative;width:100%;margin:0;overflow:hidden;background:#e8e7e1;border:1px solid #d8d8d0;box-shadow:0 24px 60px rgba(20,22,16,.10)}
+.hero-timelapse video{display:block;width:100%;height:clamp(280px,48svh,470px);object-fit:cover;object-position:center 42%;background:#e8e7e1}
 .hero-timelapse figcaption{display:flex;justify-content:space-between;gap:16px;padding:11px 14px;background:#f6f5f1;font:10px var(--mono);letter-spacing:.04em;color:#777}
-@media(max-width:760px){.timelapse-panel .wrap{width:min(100% - 36px,600px)}.timelapse-panel .section-title{font-size:clamp(38px,9vw,52px);margin-bottom:16px}.hero-timelapse video{height:clamp(220px,42svh,320px)}.hero-timelapse figcaption{font-size:9px}}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr;max-width:760px;gap:28px}.hero-timelapse{max-width:680px}.hero-timelapse video{height:clamp(220px,38svh,340px)}}
+@media(max-width:760px){.hero-timelapse video{height:clamp(190px,30svh,270px)}.hero-timelapse figcaption{font-size:9px}}
 
 </style>
 </head>
@@ -312,22 +310,14 @@ main>section#how{background:#e8e7e1}
 <p class="lede">Understand the habits behind your study sessions. Latent uses posture and gaze signals to help you notice patterns, build a personal baseline, and make it easier to return to your work.</p>
 <div class="actions"><a class="button primary" href="session.html">Start a session <span>↗</span></a><a class="button secondary" href="#how">Explore Latent</a></div>
 </div>
-
-</div>
-<div class="ticker hero-ticker" aria-label="Latent features"><div class="wrap"><div class="ticker-track"><span>CALIBRATE TO YOUR BASELINE</span><span>NOTICE YOUR PATTERNS</span><span>REVIEW YOUR SESSIONS</span><span>YOUR DATA STAYS ON YOUR DEVICE</span></div></div></div></header>
-
-<section class="timelapse-panel" aria-label="Study timelapse">
-<div class="wrap">
-<p class="kicker">REAL STUDY MOMENTS</p>
-<h2 class="section-title">A little more room<br>for <em>focus.</em></h2>
 <figure class="hero-timelapse">
-<video autoplay muted loop playsinline preload="metadata" aria-label="A timelapse of people studying and working">
-<source src="timelapse.mp4" type="video/mp4">
+<video autoplay muted loop playsinline preload="auto" controls aria-label="A timelapse of people studying and working">
+<source src="./timelapse.mp4" type="video/mp4">
 </video>
 <figcaption><span>REAL STUDY MOMENTS</span><span>BUILT FOR INTENTIONAL WORK</span></figcaption>
 </figure>
 </div>
-</section>
+<div class="ticker hero-ticker" aria-label="Latent features"><div class="wrap"><div class="ticker-track"><span>CALIBRATE TO YOUR BASELINE</span><span>NOTICE YOUR PATTERNS</span><span>REVIEW YOUR SESSIONS</span><span>YOUR DATA STAYS ON YOUR DEVICE</span></div></div></div></header>
 
 <section id="how"><div class="wrap split">
 <div class="split-copy"><p class="kicker">01 / THE EXPERIENCE</p><h2 class="section-title">A clearer view<br>of your <em>work.</em></h2><p>Three simple stages help you understand your study habits and build a more useful picture of each session.</p></div>
