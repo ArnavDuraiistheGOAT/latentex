@@ -24,7 +24,7 @@ a{color:inherit}
 .navlinks a:hover{color:#111}
 .navlinks .navcta{padding:11px 17px;background:var(--ink);color:white;border-radius:3px}
 .hero{min-height:calc(100svh - 70px);padding:clamp(76px,11vw,110px) 0 70px;display:flex;flex-direction:column;justify-content:center;scroll-snap-align:start;scroll-snap-stop:always}
-.hero-grid{display:grid;grid-template-columns:1fr .86fr;gap:70px;align-items:center}
+.hero-grid{display:grid;grid-template-columns:1fr;gap:0;align-items:center;max-width:900px}
 .eyebrow,.kicker{font:11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .definition{display:flex;align-items:baseline;gap:10px;margin-bottom:26px;color:#777}
 .definition strong{font:italic 24px var(--serif);color:var(--ink)}
@@ -303,7 +303,7 @@ main>section#how{background:#e8e7e1}
 <p class="lede">Understand the habits behind your study sessions. Latent uses posture and gaze signals to help you notice patterns, build a personal baseline, and make it easier to return to your work.</p>
 <div class="actions"><a class="button primary" href="session.html">Start a session <span>↗</span></a><a class="button secondary" href="#how">Explore Latent</a></div>
 </div>
-<figure class="hero-visual"><img src="demo-still.png" width="800" height="900" alt="Illustrative Latent study-session timeline showing focus estimates over time"><figcaption class="visual-caption">A sample session timeline · illustrative demo data</figcaption></figure>
+
 </div><div class="ticker hero-ticker" aria-label="Latent features"><div class="wrap"><div class="ticker-track"><span>CALIBRATE TO YOUR BASELINE</span><span>NOTICE YOUR PATTERNS</span><span>REVIEW YOUR SESSIONS</span><span>YOUR DATA STAYS ON YOUR DEVICE</span></div></div></div></header>
 
 <section id="how"><div class="wrap split">
