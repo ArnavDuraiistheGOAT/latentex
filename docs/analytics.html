@@ -220,20 +220,28 @@ th{color:#777!important}
 .app-nav a:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 @media(max-width:520px){.app-nav{width:calc(100% - 28px);align-items:flex-start;flex-direction:column;gap:8px;padding:12px 0}.app-nav nav{width:100%;justify-content:space-between;gap:8px}.app-nav nav a{font-size:12px;padding:7px 0}}
 </style><style id="latent-background-glow">
-/* A restrained charcoal vignette adds depth while preserving each page's palette. */
-html{background-color:var(--paper,#fff)}
-body{
-  background-image:
-    radial-gradient(ellipse 88% 72% at 50% 42%, transparent 48%, rgba(0,0,0,.075) 100%) !important;
-  background-attachment:fixed !important;
+/* Visible, soft charcoal ambient glow across the full page. */
+body{position:relative;isolation:isolate}
+body::before{
+  content:"";
+  position:fixed;
+  inset:-8%;
+  z-index:50;
+  pointer-events:none;
+  opacity:.42;
+  background:
+    radial-gradient(ellipse 48% 34% at 50% 16%, rgba(0,0,0,.30), transparent 100%),
+    radial-gradient(ellipse 38% 30% at 8% 72%, rgba(0,0,0,.20), transparent 100%),
+    radial-gradient(ellipse 38% 30% at 92% 72%, rgba(0,0,0,.20), transparent 100%);
+  mix-blend-mode:multiply;
 }
 @media(max-width:760px){
-  body{
-    background-image:
-      radial-gradient(ellipse 115% 88% at 50% 42%, transparent 52%, rgba(0,0,0,.055) 100%) !important;
-  }
+  body::before{opacity:.30;background:
+    radial-gradient(ellipse 78% 30% at 50% 12%, rgba(0,0,0,.26), transparent 100%),
+    radial-gradient(ellipse 60% 28% at 50% 88%, rgba(0,0,0,.18), transparent 100%)}
 }
 </style>
+
 </head><body><header class="app-nav"><a class="app-brand" href="index.html">Latent.</a><nav aria-label="Main navigation"><a href="index.html">Home</a><a href="session.html">Session</a><a href="analytics.html" aria-current="page">Analytics</a><a href="profile.html">Profile</a></nav></header><main>
 <p class="eyebrow">Your study patterns</p><h1>Analytics</h1><p class="muted">Explore your study patterns across sessions. These metrics describe visible behavior and tracking availability—not actual attention.</p>
 <div class="actions"><a href="session.html">Start a session →</a><button id="export">Export data</button><button id="clear" class="danger">Clear history</button></div>
