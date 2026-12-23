@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Latent Focus",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Applies your Latent study session's block list: blocked pages are replaced by a lock-in screen, and the session page is told whether you're on one. Nothing is stored or sent anywhere else.",
   "action": { "default_popup": "popup.html", "default_title": "Latent Focus" },
   "permissions": [
