@@ -1144,53 +1144,39 @@ function episodes(recs, total) {
 
 function addClip(url, a, b) {
   const fig = document.createElement("figure");
+  const video = document.createElement("video");
 
-  const video =
-    document.createElement("video");
-
-  video.controls = true;
+  // Present each drift-off moment like the looping homepage timelapse:
+  // autoplay, muted, inline, and without a visible player or progress bar.
+  video.autoplay = true;
+  video.muted = true;
+  video.controls = false;
   video.playsInline = true;
-  video.preload = "metadata";
+  video.preload = "auto";
   video.src = url;
 
   video.addEventListener(
     "loadedmetadata",
     () => {
-      if (video.duration === Infinity) {
-        video.currentTime = 1e101;
-
-        video.addEventListener(
-          "timeupdate",
-          () => {
-            video.currentTime = a;
-          },
-          { once: true }
-        );
-      } else {
-        video.currentTime = a;
-      }
+      video.currentTime = a;
+      video.play().catch(() => {});
     },
     { once: true }
   );
 
-  video.addEventListener(
-    "timeupdate",
-    () => {
-      if (video.currentTime >= b) {
-        video.pause();
-        video.currentTime = a;
-      }
+  // Loop only the detected moment, not the entire session recording.
+  video.addEventListener("timeupdate", () => {
+    if (video.currentTime >= b) {
+      video.currentTime = a;
+      video.play().catch(() => {});
     }
-  );
+  });
 
-  const caption =
-    document.createElement("figcaption");
-
+  const caption = document.createElement("figcaption");
   caption.textContent =
     `${fmt(a)} to ${fmt(b)} (${Math.round(b - a)} s)`;
 
   fig.append(video, caption);
-
   el.clips.append(fig);
 }
 
