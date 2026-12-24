@@ -258,6 +258,26 @@ footer {
   background-repeat: no-repeat !important;
 }
 </style>
+
+<style id="latent-analytics-timeline">
+.timeline-panel{margin-top:16px}
+.timeline-select-label{display:block;margin:16px 0 6px;font-size:12px;color:var(--muted)}
+#session-select{width:100%;max-width:460px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
+.timeline-legend{display:flex;gap:16px;flex-wrap:wrap;margin:18px 0 12px;color:var(--muted);font-size:12px}
+.timeline-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#aaa}
+.timeline-legend .focused,.timeline-bar .focused{background:#c7d9a1}
+.timeline-legend .changed,.timeline-bar .changed{background:#d4a18e}
+.timeline-legend .blocked,.timeline-bar .blocked{background:#b4a0cf}
+.timeline-legend .unknown,.timeline-bar .unknown{background:#777d84}
+.timeline{display:grid;gap:9px}
+.timeline-row{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;gap:10px;align-items:center}
+.timeline-time{font:10px ui-monospace,monospace;color:var(--muted);font-variant-numeric:tabular-nums}
+.timeline-bar{display:flex;overflow:hidden;height:13px;border-radius:99px;background:var(--surface2);min-width:0}
+.timeline-bar span{height:100%;min-width:1px}
+#rows input{width:130px;max-width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);font:inherit}
+#rows input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:520px){.timeline-row{grid-template-columns:34px minmax(0,1fr) 34px;gap:6px}.timeline-time{font-size:9px}#rows input{width:112px}}
+</style>
 </head><body><header class="app-nav"><a class="app-brand" href="index.html">Latent.</a><nav aria-label="Main navigation"><a href="index.html">Home</a><a href="session.html">Session</a><a href="analytics.html" aria-current="page">Analytics</a><a href="profile.html">Profile</a></nav></header><main>
 <p class="eyebrow">Your study patterns</p><h1>Analytics</h1><p class="muted">Explore your study patterns across sessions. These metrics describe visible behavior and tracking availability—not actual attention.</p>
 <div class="actions"><a href="session.html">Start a session →</a><button id="export">Export data</button><button id="clear" class="danger">Clear history</button></div>
@@ -269,12 +289,38 @@ footer {
 <section id="dashboard"><div class="grid">
 <article class="card"><div class="label">Sessions</div><div class="metric" id="sessions">0</div><div class="label">Saved on this device</div></article><article class="card"><div class="label">Average behavior estimate</div><div class="metric" id="average">—</div><div class="label">Classifiable session time</div></article><article class="card"><div class="label">Study time</div><div class="metric" id="studytime">0h</div><div class="label">Across saved sessions</div></article><article class="card"><div class="label">Tracking coverage</div><div class="metric" id="coverage">—</div><div class="label">Usable observations</div></article></div>
 <div class="layout"><article class="card"><h2>Behavior estimate by session</h2><canvas id="trend" class="chart" width="900" height="280"></canvas><div class="legend"><span><i class="dot"></i>Behavior estimate</span><span><i class="dot cyan"></i>Tracking coverage</span></div></article><article class="card"><h2>Where session time went</h2><div id="breakdown"></div><p class="muted label">Unknown time is excluded from the behavior estimate.</p></article></div>
-<article class="card" style="margin-top:14px"><h2>Recent sessions</h2><div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Duration</th><th>Behavior estimate</th><th>Coverage</th><th>Blocked</th></tr></thead><tbody id="rows"></tbody></table></div></article></section>
+<article class="card" style="margin-top:14px"><h2>Recent sessions</h2><div style="overflow-x:auto"><table><thead><tr><th>Session</th><th>Date</th><th>Duration</th><th>Baseline match</th><th>Coverage</th><th>Blocked</th></tr></thead><tbody id="rows"></tbody></table></div></article></section>
+<section id="timeline-panel" class="card timeline-panel" hidden>
+<h2>Session timeline</h2>
+<p class="muted label">Ten-second summaries of visible behavior and tracking availability. No camera frames are stored here.</p>
+<label class="timeline-select-label" for="session-select">Choose a session</label>
+<select id="session-select" aria-label="Choose a session"></select>
+<div class="timeline-legend"><span><i class="focused"></i>Baseline match</span><span><i class="changed"></i>Changed behavior</span><span><i class="blocked"></i>Blocked site</span><span><i class="unknown"></i>Unavailable</span></div>
+<div id="timeline" class="timeline" aria-live="polite"></div>
+</section>
 <section id="empty" class="card empty" hidden><h2>No sessions saved yet</h2><p class="muted">Complete a study session to see your trends and averages here.</p><a href="session.html">Start your first session →</a></section>
 <div class="notice">Privacy: only aggregate statistics are saved in this browser. Webcam frames, recordings, and time-lapse images are not added to analytics. Clearing browser storage also removes this history.</div></main>
 <script>
 const KEY="latent-session-history-v1",$=id=>document.getElementById(id),fmt=s=>{s=Math.max(0,Number(s)||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+"h "+m+"m":m+"m"};
-function read(){try{const a=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(a)?a.filter(x=>x&&Number.isFinite(x.durationSeconds)):[]}catch{return[]}}
+function read(){
+ try{
+  const a=JSON.parse(localStorage.getItem(KEY)||"[]");
+  if(!Array.isArray(a))return[];
+  let migrated=false;
+  const clean=a.filter(x=>x&&Number.isFinite(x.durationSeconds)).map(v=>{
+   if(v.metricVersion!==2){
+    const blocked=Math.max(0,Number(v.blockedSeconds)||0);
+    v.knownSeconds=Math.max(0,(Number(v.knownSeconds)||0)-blocked);
+    v.unknownSeconds=Math.max(0,v.durationSeconds-v.knownSeconds-blocked);
+    v.trackingCoveragePercent=v.durationSeconds?Math.round(v.knownSeconds/v.durationSeconds*100):0;
+    v.metricVersion=2;migrated=true;
+   }
+   return v;
+  });
+  if(migrated)localStorage.setItem(KEY,JSON.stringify(clean));
+  return clean;
+ }catch{return[]}
+}
 function draw(a){
  const c=$("trend"),ctx=c.getContext("2d"),w=c.width,h=c.height,p={l:44,r:15,t:16,b:34};
  const d=a.slice(-14),xx=i=>p.l+(d.length===1?.5:i/(d.length-1))*(w-p.l-p.r),yy=v=>p.t+(100-Math.max(0,Math.min(100,v)))/100*(h-p.t-p.b);
@@ -307,6 +353,56 @@ function draw(a){
  if(raf)cancelAnimationFrame(raf);
  if(reduced)frame(1);else requestAnimationFrame(frame);
 }
-function render(){const a=read();$("dashboard").hidden=!a.length;$("empty").hidden=!!a.length;if(!a.length)return;const total=a.reduce((s,v)=>s+v.durationSeconds,0),known=a.reduce((s,v)=>s+(v.knownSeconds||0),0),focus=a.reduce((s,v)=>s+(v.estimatedBehaviorSeconds||0),0),blocked=a.reduce((s,v)=>s+(v.blockedSeconds||0),0),changed=a.reduce((s,v)=>s+(v.changedBehaviorSeconds||0),0),unknown=a.reduce((s,v)=>s+(v.unknownSeconds||0),0);$("sessions").textContent=a.length;$("average").textContent=known?Math.round(focus/known*100)+"%":"—";$("studytime").textContent=fmt(total);$("coverage").textContent=total?Math.round(known/total*100)+"%":"—";$("breakdown").replaceChildren();[["Estimated behavior",focus],["Changed behavior",changed],["Blocked sites",blocked],["Unknown / no tracking",unknown]].forEach(([name,val])=>{const row=document.createElement("div");row.className="barrow";const label=document.createElement("span");label.textContent=name;const bar=document.createElement("div");bar.className="bar";const fill=document.createElement("i");fill.style.width=(total?val/total*100:0)+"%";bar.append(fill);const value=document.createElement("b");value.textContent=fmt(val);row.append(label,bar,value);$("breakdown").append(row)});$("rows").replaceChildren();a.slice().reverse().slice(0,30).forEach(v=>{const tr=document.createElement("tr");[new Date(v.date).toLocaleString(),fmt(v.durationSeconds),Number.isFinite(v.estimatePercent)?v.estimatePercent+"%":"—",v.trackingCoveragePercent+"%",fmt(v.blockedSeconds||0)].forEach(z=>{const td=document.createElement("td");td.textContent=z;tr.append(td)});$("rows").append(tr)});draw(a)}
-$("export").onclick=()=>{const blob=new Blob([JSON.stringify(read(),null,2)],{type:"application/json"}),u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download="latent-analytics.json";a.click();URL.revokeObjectURL(u)};$("clear").onclick=()=>{if(confirm("Delete all saved Latent analytics from this browser?")){localStorage.removeItem(KEY);render()}};render();
+function renderTimeline(a){
+ const select=$("session-select"),container=$("timeline");
+ const selected=select.value;
+ select.replaceChildren();
+ a.slice().reverse().forEach(v=>{
+  const option=document.createElement("option");
+  option.value=v.id||v.date;
+  option.textContent=(v.name||"Study session")+" · "+new Date(v.date).toLocaleString();
+  select.append(option);
+ });
+ if(selected&&a.some(v=>(v.id||v.date)===selected))select.value=selected;
+ const item=a.find(v=>(v.id||v.date)===select.value)||a[a.length-1];
+ container.replaceChildren();
+ if(!Array.isArray(item.timeline)||!item.timeline.length){
+  const note=document.createElement("p");note.className="muted";note.textContent="A detailed timeline is not available for this older session. New sessions save private, ten-second aggregate summaries.";container.append(note);return;
+ }
+ item.timeline.forEach(bucket=>{
+  const row=document.createElement("div");row.className="timeline-row";
+  const time=document.createElement("span");time.className="timeline-time";time.textContent=fmt(bucket.start);
+  const bar=document.createElement("div");bar.className="timeline-bar";
+  const duration=Math.max(.1,bucket.end-bucket.start);
+  [["focused","focused","Baseline match"],["changed","changed","Changed behavior"],["blocked","blocked","Blocked site"],["unknown","unknown","Unavailable"]].forEach(([key,cls,label])=>{
+   const seconds=Math.max(0,Number(bucket[key])||0);if(!seconds)return;
+   const segment=document.createElement("span");segment.className=cls;segment.style.width=(seconds/duration*100)+"%";segment.title=label+": "+seconds.toFixed(1)+"s";bar.append(segment);
+  });
+  const end=document.createElement("span");end.className="timeline-time";end.textContent=fmt(bucket.end);
+  row.append(time,bar,end);container.append(row);
+ });
+}
+function render(){
+ const a=read();$("dashboard").hidden=!a.length;$("empty").hidden=!!a.length;$("timeline-panel").hidden=!a.length;
+ if(!a.length)return;
+ const total=a.reduce((s,v)=>s+v.durationSeconds,0),known=a.reduce((s,v)=>s+(v.knownSeconds||0),0),focus=a.reduce((s,v)=>s+(v.estimatedBehaviorSeconds||0),0),blocked=a.reduce((s,v)=>s+(v.blockedSeconds||0),0),changed=a.reduce((s,v)=>s+(v.changedBehaviorSeconds||0),0),unknown=a.reduce((s,v)=>s+(v.unknownSeconds||0),0);
+ $("sessions").textContent=a.length;$("average").textContent=known?Math.round(focus/known*100)+"%":"—";$("studytime").textContent=fmt(total);$("coverage").textContent=total?Math.round(known/total*100)+"%":"—";
+ $("breakdown").replaceChildren();
+ [["Baseline-matching behavior",focus],["Changed visible behavior",changed],["Blocked sites",blocked],["Tracking unavailable",unknown]].forEach(([name,val])=>{
+  const row=document.createElement("div");row.className="barrow";const label=document.createElement("span");label.textContent=name;const bar=document.createElement("div");bar.className="bar";const fill=document.createElement("i");fill.style.width=(total?val/total*100:0)+"%";bar.append(fill);const value=document.createElement("b");value.textContent=fmt(val);row.append(label,bar,value);$("breakdown").append(row);
+ });
+ $("rows").replaceChildren();
+ a.slice().reverse().slice(0,30).forEach(v=>{
+  const tr=document.createElement("tr");
+  const nameCell=document.createElement("td"),name=document.createElement("input");
+  name.type="text";name.maxLength=40;name.value=v.name||"Study session";name.setAttribute("aria-label","Session name");
+  name.addEventListener("change",()=>{const all=read(),target=all.find(x=>(x.id||x.date)===(v.id||v.date));if(target){target.name=name.value.trim().slice(0,40)||"Study session";localStorage.setItem(KEY,JSON.stringify(all));renderTimeline(all)}});
+  nameCell.append(name);tr.append(nameCell);
+  [new Date(v.date).toLocaleString(),fmt(v.durationSeconds),Number.isFinite(v.estimatePercent)?v.estimatePercent+"%":"—",v.trackingCoveragePercent+"%",fmt(v.blockedSeconds||0)].forEach(z=>{const td=document.createElement("td");td.textContent=z;tr.append(td)});
+  $("rows").append(tr);
+ });
+ renderTimeline(a);draw(a);
+}
+$("export").onclick=()=>{const blob=new Blob([JSON.stringify(read(),null,2)],{type:"application/json"}),u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download="latent-analytics.json";a.click();URL.revokeObjectURL(u)};$("clear").onclick=()=>{if(confirm("Delete all saved Latent analytics from this browser?")){localStorage.removeItem(KEY);render()}};$("session-select").addEventListener("change",()=>renderTimeline(read()));
+render();
 </script></body></html>
