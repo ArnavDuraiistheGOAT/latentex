@@ -64,5 +64,73 @@ chrome.windows.onFocusChanged.addListener(report);
 
 chrome.runtime.onMessage.addListener((m,s,reply)=>{
  if(m?.type==="latent:getStatus"){reply({connected:ports.size>0,active:ports.size>0&&rules.length>0,paused,ruleCount:rules.length,blockedCount});return true}
+ if(m?.type==="latent:checkUpdate"){checkForUpdate(true).then(reply);return true}
+ if(m?.type==="latent:getUpdate"){chrome.storage.local.get("latentUpdateInfo").then((v)=>reply(v.latentUpdateInfo||{installedVersion:chrome.runtime.getManifest().version,latestVersion:chrome.runtime.getManifest().version,available:false,checkedAt:null}));return true}
  if(m?.type==="latent:setPaused"){paused=!!m.paused;if(!paused)sweep().then(report);report();reply({ok:true,paused});return true}
+});
+
+
+// --------------------------------------------------
+// GITHUB UPDATE CHECKER
+// --------------------------------------------------
+const UPDATE_MANIFEST = "https://raw.githubusercontent.com/ArnavDuraiistheGOAT/latentex/main/extension/manifest.json";
+const UPDATE_PAGE = "https://github.com/ArnavDuraiistheGOAT/latentex/archive/refs/heads/main.zip";
+const UPDATE_ALARM = "latent-update-check";
+const installedVersion = chrome.runtime.getManifest().version;
+
+function compareVersions(a, b) {
+  const aa = String(a).split(".").map(Number);
+  const bb = String(b).split(".").map(Number);
+  for (let i = 0; i < Math.max(aa.length, bb.length); i++) {
+    const x = aa[i] || 0, y = bb[i] || 0;
+    if (x !== y) return x > y ? 1 : -1;
+  }
+  return 0;
+}
+
+async function checkForUpdate(notify = true) {
+  try {
+    const response = await fetch(UPDATE_MANIFEST, { cache: "no-store" });
+    if (!response.ok) throw new Error("GitHub returned " + response.status);
+    const latest = await response.json();
+    const available = typeof latest.version === "string" &&
+      compareVersions(latest.version, installedVersion) > 0;
+    await chrome.storage.local.set({
+      latentUpdateInfo: {
+        installedVersion,
+        latestVersion: latest.version || installedVersion,
+        available,
+        checkedAt: Date.now()
+      }
+    });
+
+    if (available && notify) {
+      const saved = await chrome.storage.local.get("latentLastNotifiedVersion");
+      if (saved.latentLastNotifiedVersion !== latest.version) {
+        chrome.notifications.create("latent-update", {
+          type: "basic",
+          iconUrl: "icon128.png",
+          title: "Latent Focus update available",
+          message: "Version " + latest.version + " is ready. Open the extension to update.",
+          priority: 1
+        });
+        await chrome.storage.local.set({ latentLastNotifiedVersion: latest.version });
+      }
+    }
+    return { ok: true, installedVersion, latestVersion: latest.version, available };
+  } catch (error) {
+    const saved = await chrome.storage.local.get("latentUpdateInfo");
+    return { ok: false, installedVersion, latestVersion: saved.latentUpdateInfo?.latestVersion || installedVersion,
+      available: !!saved.latentUpdateInfo?.available, error: error.message };
+  }
+}
+
+chrome.alarms.create(UPDATE_ALARM, { periodInMinutes: 360 });
+chrome.runtime.onInstalled.addListener(() => { checkForUpdate(true); });
+chrome.runtime.onStartup.addListener(() => { checkForUpdate(true); });
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === UPDATE_ALARM) checkForUpdate(true);
+});
+chrome.notifications.onClicked.addListener((id) => {
+  if (id === "latent-update") chrome.tabs.create({ url: UPDATE_PAGE });
 });
