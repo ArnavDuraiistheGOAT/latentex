@@ -18,7 +18,7 @@ const MODEL =
   "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
 const FACE_MODEL =
   "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
-const GAZE_KEY = "latent-gaze-calibration-v2";
+const GAZE_KEY = "latent-gaze-calibration-v3";
 
 const HZ = 5; // Lighter main loop; eye direction is refreshed more often than posture.
 const LAPSE_EVERY = 3;
@@ -260,40 +260,79 @@ function loadGazeCalibration() {
   try {
     const p = JSON.parse(localStorage.getItem(GAZE_KEY) || "null");
     // Old single-screen profiles must be recalibrated for multi-zone study.
-    return p?.version === 3 && Array.isArray(p.targets) && p.targets.length >= 2 ? p : null;
+    return p?.version === 4 && Array.isArray(p.targets) && p.targets.length >= 2 ? p : null;
   } catch { return null; }
 }
 
 function faceFeatures(landmarks) {
   if (!landmarks || landmarks.length < 478) return null;
-  const p = i => landmarks[i];
+  const p = (i) => landmarks[i];
+  const validPoint = (v) => v && Number.isFinite(v.x) && Number.isFinite(v.y);
+
+  const faceLeft = p(33);
+  const faceRight = p(263);
+  const nose = p(1);
+  if (![faceLeft, faceRight, nose].every(validPoint)) return null;
+
+  // Build a face-relative coordinate frame. This makes eye and head direction
+  // less sensitive to camera roll and a tilted head than screen-axis ratios.
+  let fx = faceRight.x - faceLeft.x;
+  let fy = faceRight.y - faceLeft.y;
+  const faceWidth = Math.hypot(fx, fy);
+  if (faceWidth < 0.04) return null;
+  fx /= faceWidth;
+  fy /= faceWidth;
+  if (fx < 0) { fx = -fx; fy = -fy; }
+  const faceDown = { x: -fy, y: fx };
+  const eyeMid = {
+    x: (faceLeft.x + faceRight.x) / 2,
+    y: (faceLeft.y + faceRight.y) / 2
+  };
+
   const eyes = [
-    { iris:p(468), a:p(33), b:p(133), top:p(159), bottom:p(145) },
-    { iris:p(473), a:p(362), b:p(263), top:p(386), bottom:p(374) }
+    { iris: p(468), a: p(33), b: p(133), top: p(159), bottom: p(145) },
+    { iris: p(473), a: p(362), b: p(263), top: p(386), bottom: p(374) }
   ];
-  if (eyes.some(e => !e.iris || !e.a || !e.b || !e.top || !e.bottom)) return null;
   const ratios = [];
-  for (const e of eyes) {
-    const w = Math.abs(e.b.x - e.a.x);
-    const h = Math.abs(e.bottom.y - e.top.y);
-    if (w < 0.012 || h < 0.006) return null;
-    ratios.push({
-      x:(e.iris.x - Math.min(e.a.x,e.b.x)) / w,
-      y:(e.iris.y - Math.min(e.top.y,e.bottom.y)) / h
-    });
+
+  for (const eye of eyes) {
+    if (![eye.iris, eye.a, eye.b, eye.top, eye.bottom].every(validPoint)) return null;
+
+    let ex = eye.b.x - eye.a.x;
+    let ey = eye.b.y - eye.a.y;
+    let width = Math.hypot(ex, ey);
+    if (width < 0.012) return null;
+    ex /= width;
+    ey /= width;
+    if (ex < 0) { ex = -ex; ey = -ey; }
+    const down = { x: -ey, y: ex };
+    const center = { x: (eye.a.x + eye.b.x) / 2, y: (eye.a.y + eye.b.y) / 2 };
+    const irisDelta = { x: eye.iris.x - center.x, y: eye.iris.y - center.y };
+    const vertical = {
+      x: eye.bottom.x - eye.top.x,
+      y: eye.bottom.y - eye.top.y
+    };
+    const height = Math.abs(vertical.x * down.x + vertical.y * down.y);
+    if (height < 0.006 || height / width < 0.055) return null;
+
+    const x = 0.5 + (irisDelta.x * ex + irisDelta.y * ey) / width;
+    const y = 0.5 + (irisDelta.x * down.x + irisDelta.y * down.y) / height;
+
+    // Reject likely blink, occlusion, or landmark glitches instead of treating
+    // an implausible iris position as a valid gaze observation.
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < -0.15 || x > 1.15 || y < -0.25 || y > 1.25) return null;
+    ratios.push({ x, y });
   }
-  const eyeMid = { x:(p(33).x+p(263).x)/2, y:(p(33).y+p(263).y)/2 };
-  const eyeWidth = Math.hypot(p(263).x-p(33).x,p(263).y-p(33).y);
-  if (eyeWidth < 0.04) return null;
+
+  const headDelta = { x: nose.x - eyeMid.x, y: nose.y - eyeMid.y };
   return {
-    eyeX:(ratios[0].x+ratios[1].x)/2,
-    eyeY:(ratios[0].y+ratios[1].y)/2,
-    headX:(p(1).x-eyeMid.x)/eyeWidth,
-    headY:(p(1).y-eyeMid.y)/eyeWidth,
-    roll:Math.atan2(p(263).y-p(33).y,p(263).x-p(33).x)
+    eyeX: (ratios[0].x + ratios[1].x) / 2,
+    eyeY: (ratios[0].y + ratios[1].y) / 2,
+    headX: (headDelta.x * fx + headDelta.y * fy) / faceWidth,
+    headY: (headDelta.x * faceDown.x + headDelta.y * faceDown.y) / faceWidth,
+    roll: Math.atan2(fy, fx)
   };
 }
-
 const angleDelta = (a,b) => Math.atan2(Math.sin(a-b),Math.cos(a-b));
 const clamp01 = v => Math.max(0,Math.min(1,v));
 function scoreGaze(features, profile) {
@@ -418,7 +457,7 @@ async function calibrateHeadAndEyes() {
     }
 
     const profile = {
-      version: 3,
+      version: 4,
       createdAt: new Date().toISOString(),
       targets,
       sampleCount: targets.reduce((sum, target) => sum + target.sampleCount, 0)
@@ -526,7 +565,7 @@ function drawChart(canvas, recs, t0, t1) {
     const changed =
       r.known &&
       !r.blocked &&
-      r.smooth < CFG.THRESH;
+      (!r.studyZone || r.smooth < CFG.THRESH);
 
     if (changed && runStart === null) {
       runStart = r.t - r.dt;
@@ -915,14 +954,24 @@ async function sample(S, t) {
     // Refresh eye direction more often than posture, while avoiding two
     // expensive model passes on every sample tick.
     if (!S.lastFaceAt || now - S.lastFaceAt >= 180) {
-      const faceResult = S.faceLm.detectForVideo(src, timestamp);
-      S.cachedGazeScore = scoreGaze(faceFeatures(faceResult.faceLandmarks?.[0]), S.gazeCalibration);
+      try {
+        const faceResult = S.faceLm.detectForVideo(src, timestamp);
+        S.cachedGazeScore = scoreGaze(faceFeatures(faceResult.faceLandmarks?.[0]), S.gazeCalibration);
+      } catch (error) {
+        console.warn("Face tracking frame unavailable:", error);
+        S.cachedGazeScore = null;
+      }
       S.lastFaceAt = now;
     }
     if (!S.lastPoseAt || now - S.lastPoseAt >= 360) {
-      const result = S.lm.detectForVideo(src, timestamp);
-      const landmarks = result.landmarks?.[0] || null;
-      S.cachedPostureScore = scoreAgainstCalibration(landmarks, S.calibration);
+      try {
+        const result = S.lm.detectForVideo(src, timestamp);
+        const landmarks = result.landmarks?.[0] || null;
+        S.cachedPostureScore = scoreAgainstCalibration(landmarks, S.calibration);
+      } catch (error) {
+        console.warn("Posture tracking frame unavailable:", error);
+        S.cachedPostureScore = null;
+      }
       S.lastPoseAt = now;
     }
     const postureScore = S.cachedPostureScore;
@@ -1032,8 +1081,8 @@ async function sample(S, t) {
       : onBlocked
         ? "A blocked site is active · this time is counted separately from camera observations."
         : !inStudyZone
-          ? "Your eyes/head are outside the calibrated study zones · time is marked as changed behavior."
-          : `Matching study zone: ${matchedZone || "study area"} · eye and head direction are within your calibrated range.`;
+          ? `Outside calibrated study zones · best direction match ${(zoneMatch * 100).toFixed(0)}% (heuristic).`
+          : `Matching study zone: ${matchedZone || "study area"} · calibrated-direction match ${(zoneMatch * 100).toFixed(0)}% (heuristic).`;
   }
 
   el.clock.textContent = fmt(t);
@@ -1280,6 +1329,7 @@ function report(S, url) {
       (r) =>
         r.known &&
         !r.blocked &&
+        r.studyZone &&
         r.smooth >= CFG.THRESH
     );
 
@@ -1288,7 +1338,7 @@ function report(S, url) {
       (r) =>
         r.known &&
         !r.blocked &&
-        r.smooth < CFG.THRESH
+        (!r.studyZone || r.smooth < CFG.THRESH)
     );
 
   // Focus percentage uses classifiable time only.
@@ -1310,7 +1360,7 @@ function report(S, url) {
       if (r.blocked) bucket.blocked += overlap;
       else if (r.background) bucket.background += overlap;
       else if (!r.known) bucket.unknown += overlap;
-      else if (r.smooth >= CFG.THRESH) bucket.focused += overlap;
+      else if (r.studyZone && r.smooth >= CFG.THRESH) bucket.focused += overlap;
       else bucket.changed += overlap;
     }
     timeline.push(Object.fromEntries(Object.entries(bucket).map(([key, value]) =>
@@ -1537,7 +1587,7 @@ async function playLapse(stills, recs, total) {
         ? "#8a96a2"
         : record.blocked
           ? "#c0392b"
-          : record.smooth >= CFG.THRESH
+          : #record.studyZone && record.smooth >= CFG.THRESH
             ? "#2e9e4f"
             : "#d97706";
 
