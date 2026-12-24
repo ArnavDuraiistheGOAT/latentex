@@ -274,6 +274,18 @@ footer {
   background-repeat: no-repeat !important;
 }
 </style>
+
+<style id="profile-measurement-layout">
+.measurement-card{margin-top:14px!important;padding:clamp(20px,3vw,28px)!important}
+.measurement-card h2{margin-bottom:18px!important}
+.measurement-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px;max-width:760px}
+.measurement-row{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 0;border-top:1px solid rgba(0,0,0,.09)}
+.measurement-label{color:#777;font-size:13px;line-height:1.4}
+.measurement-row strong{color:#111;font-size:14px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.measurement-note{max-width:680px;margin:20px 0 0;padding:14px 16px;background:#f5f5f3;border-radius:10px;color:#666;font-size:13px;line-height:1.65}
+@media(max-width:650px){.measurement-list{grid-template-columns:1fr}.measurement-row{padding:13px 0}}
+</style>
+
 </head>
 <body>
 <header class="app-nav"><a class="app-brand" href="index.html">Latent.</a><nav aria-label="Main navigation"><a href="index.html">Home</a><a href="session.html">Session</a><a href="analytics.html">Analytics</a><a href="profile.html" aria-current="page">Profile</a></nav></header>
@@ -335,15 +347,27 @@ footer {
       <div id="directions"></div>
     </section>
 
-    <section class="card" style="margin-top:14px">
+    <section class="card measurement-card">
       <h2>What these measurements mean</h2>
-      <dl>
-        <dt>Head tolerance</dt><dd id="head-tol-detail">—</dd>
-        <dt>Shoulder tolerance</dt><dd id="shoulder-tol-detail">—</dd>
-        <dt>Torso tolerance</dt><dd id="torso-tol-detail">—</dd>
-        <dt>Calibration version</dt><dd id="version">—</dd>
-      </dl>
-      <p class="muted">A tolerance is the allowed variation around the calibration center. A wider tolerance makes the classifier less sensitive to movement.</p>
+      <div class="measurement-list">
+        <div class="measurement-row">
+          <span class="measurement-label">Head tolerance</span>
+          <strong id="head-tol-detail">—</strong>
+        </div>
+        <div class="measurement-row">
+          <span class="measurement-label">Shoulder tolerance</span>
+          <strong id="shoulder-tol-detail">—</strong>
+        </div>
+        <div class="measurement-row">
+          <span class="measurement-label">Torso tolerance</span>
+          <strong id="torso-tol-detail">—</strong>
+        </div>
+        <div class="measurement-row">
+          <span class="measurement-label">Calibration version</span>
+          <strong id="version">—</strong>
+        </div>
+      </div>
+      <p class="measurement-note">Tolerance is the amount of movement allowed around your calibrated center. A wider range makes the classifier less sensitive to movement.</p>
     </section>
 
   </div>
