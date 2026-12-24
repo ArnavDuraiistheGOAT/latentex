@@ -74,7 +74,6 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
 // GITHUB UPDATE CHECKER
 // --------------------------------------------------
 const UPDATE_MANIFEST = "https://raw.githubusercontent.com/ArnavDuraiistheGOAT/latentex/main/extension/manifest.json";
-const UPDATE_PAGE = "https://github.com/ArnavDuraiistheGOAT/latentex/archive/refs/heads/main.zip";
 const UPDATE_ALARM = "latent-update-check";
 const installedVersion = chrome.runtime.getManifest().version;
 
@@ -111,6 +110,8 @@ async function checkForUpdate(notify = true) {
         chrome.action.setBadgeText({ text: "NEW" });
         await chrome.storage.local.set({ latentLastNotifiedVersion: latest.version });
       }
+    } else if (!available) {
+      chrome.action.setBadgeText({ text: "" });
     }
     return { ok: true, installedVersion, latestVersion: latest.version, available };
   } catch (error) {
