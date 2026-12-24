@@ -20,7 +20,7 @@ const FACE_MODEL =
   "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
 const GAZE_KEY = "latent-gaze-calibration-v2";
 
-const HZ = 10;
+const HZ = 5; // Lighter main loop; eye direction is refreshed more often than posture.
 const LAPSE_EVERY = 3;
 const LAPSE_FPS = 12;
 
@@ -259,9 +259,8 @@ async function getFaceLandmarker() {
 function loadGazeCalibration() {
   try {
     const p = JSON.parse(localStorage.getItem(GAZE_KEY) || "null");
-    return p?.version === 2 &&
-      ["eyeX","eyeY","headX","headY","roll","eyeTolX","eyeTolY","headTolX","headTolY"].every(k => Number.isFinite(p[k]))
-      ? p : null;
+    // Old single-screen profiles must be recalibrated for multi-zone study.
+    return p?.version === 3 && Array.isArray(p.targets) && p.targets.length >= 2 ? p : null;
   } catch { return null; }
 }
 
@@ -298,26 +297,27 @@ function faceFeatures(landmarks) {
 const angleDelta = (a,b) => Math.atan2(Math.sin(a-b),Math.cos(a-b));
 const clamp01 = v => Math.max(0,Math.min(1,v));
 function scoreGaze(features, profile) {
-  if (!features || !profile) return null;
-
-  // Normalize each direction change by this user's measured calibration spread.
-  // RMS combines the axes so one noisy landmark cannot instantly dominate.
-  const headX = Math.abs(features.headX - profile.headX) / Math.max(profile.headTolX, 0.035);
-  const headY = Math.abs(features.headY - profile.headY) / Math.max(profile.headTolY, 0.04);
-  const roll = Math.abs(angleDelta(features.roll, profile.roll)) / 0.30;
-  const eyeX = Math.abs(features.eyeX - profile.eyeX) / Math.max(profile.eyeTolX, 0.055);
-  const eyeY = Math.abs(features.eyeY - profile.eyeY) / Math.max(profile.eyeTolY, 0.065);
-
-  const headDistance = Math.sqrt((headX * headX + headY * headY + roll * roll) / 3);
-  const eyeDistance = Math.sqrt((eyeX * eyeX + eyeY * eyeY) / 2);
-
-  // A smooth falloff replaces the old hard cutoff. Small natural movements
-  // reduce the score gradually; sustained, larger deviations matter more.
+  if (!features || !profile?.targets?.length) return null;
   const softMatch = (distance) => 1 / (1 + Math.pow(distance / 1.8, 2));
-  const headScore = softMatch(headDistance);
-  const eyeScore = softMatch(eyeDistance);
+  let best = null;
 
-  return { headScore, eyeScore, eyeX, eyeY, headX, headY, headDistance, eyeDistance };
+  // Compare the live eyes and head against every calibrated study zone.
+  for (const target of profile.targets) {
+    const headX = Math.abs(features.headX - target.headX) / Math.max(target.headTolX, 0.035);
+    const headY = Math.abs(features.headY - target.headY) / Math.max(target.headTolY, 0.04);
+    const roll = Math.abs(angleDelta(features.roll, target.roll)) / 0.30;
+    const eyeX = Math.abs(features.eyeX - target.eyeX) / Math.max(target.eyeTolX, 0.055);
+    const eyeY = Math.abs(features.eyeY - target.eyeY) / Math.max(target.eyeTolY, 0.065);
+    const headDistance = Math.sqrt((headX * headX + headY * headY + roll * roll) / 3);
+    const eyeDistance = Math.sqrt((eyeX * eyeX + eyeY * eyeY) / 2);
+    const headScore = softMatch(headDistance);
+    const eyeScore = softMatch(eyeDistance);
+    const combined = 0.58 * headScore + 0.42 * eyeScore;
+    if (!best || combined > best.combined) {
+      best = { target: target.name, headScore, eyeScore, headDistance, eyeDistance, combined };
+    }
+  }
+  return best;
 }
 
 // --------------------------------------------------
@@ -342,7 +342,7 @@ function refreshGazeCalibrationStatus() {
   const saved = loadGazeCalibration();
   updateGazeCalibrationStatus(
     saved
-      ? `Head and eye calibration saved · ${saved.sampleCount || " "} samples · ${new Date(saved.createdAt).toLocaleString()}`
+      ? `3 study zones saved · ${saved.sampleCount || " "} eye samples · ${new Date(saved.createdAt).toLocaleString()}`
       : "No head and eye calibration saved yet. Calibrate here before starting a session."
   );
 }
@@ -359,81 +359,81 @@ async function calibrateHeadAndEyes() {
   el.recalibrate.disabled = true;
 
   try {
-    updateGazeCalibrationStatus("Starting camera and loading face tracking…");
+    updateGazeCalibrationStatus("Starting camera and eye tracking…");
     stream = await prepareCamera();
     const faceLm = await getFaceLandmarker();
+    const zones = [
+      { name: "Laptop / monitor", prompt: "Look naturally at the screen you study on." },
+      { name: "Notebook / writing area", prompt: "Look at the notebook or paper where you usually write, using your normal writing position." },
+      { name: "Book / reading area", prompt: "Look at a book, worksheet, or other reading material. If it is in the same place as your notebook, keep looking there." }
+    ];
+    const targets = [];
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
-    const samples = [];
-    const started = performance.now();
-    let lastVideoTime = -1;
+    for (let zoneIndex = 0; zoneIndex < zones.length; zoneIndex++) {
+      const zone = zones[zoneIndex];
+      const samples = [];
+      const started = performance.now();
+      let lastVideoTime = -1;
+      updateGazeCalibrationStatus(`Zone ${zoneIndex + 1}/3 · ${zone.name}: ${zone.prompt} Hold your natural study position.`);
 
-    updateGazeCalibrationStatus("Look naturally at the center of your screen and keep your face clearly visible.");
-
-    while (samples.length < 70 && performance.now() - started < 16000) {
-      if (el.live.readyState >= 2 && el.live.currentTime !== lastVideoTime) {
-        lastVideoTime = el.live.currentTime;
-        const result = faceLm.detectForVideo(
-          el.live,
-          Math.round(performance.now())
-        );
-        const features = faceFeatures(result.faceLandmarks?.[0]);
-        if (features) {
-          samples.push(features);
-          updateGazeCalibrationStatus(
-            `Calibrating head and eyes… ${samples.length}/70 samples. Keep a natural, comfortable position.`
-          );
+      while (samples.length < 35 && performance.now() - started < 9000) {
+        if (el.live.readyState >= 2 && el.live.currentTime !== lastVideoTime) {
+          lastVideoTime = el.live.currentTime;
+          const result = faceLm.detectForVideo(el.live, Math.round(performance.now()));
+          const features = faceFeatures(result.faceLandmarks?.[0]);
+          if (features) {
+            samples.push(features);
+            updateGazeCalibrationStatus(`Calibrating ${zone.name}… ${samples.length}/35 samples. Keep your eyes visible.`);
+          }
         }
+        await new Promise((resolve) => setTimeout(resolve, 70));
       }
-      await new Promise((resolve) => setTimeout(resolve, 60));
-    }
 
-    if (samples.length < 30) {
-      throw new Error("Not enough clear face and eye samples. Improve the lighting, place the camera near eye level, and try again.");
-    }
+      if (samples.length < 18) {
+        throw new Error(`Not enough clear eye samples for ${zone.name}. Improve lighting and make sure your eyes are visible, then try again.`);
+      }
 
-    const keys = ["eyeX", "eyeY", "headX", "headY", "roll"];
-    const center = {};
-    for (const key of keys) {
-      center[key] = median(samples.map((sample) => sample[key]));
-    }
+      const keys = ["eyeX", "eyeY", "headX", "headY", "roll"];
+      const center = {};
+      for (const key of keys) {
+        center[key] = key === "roll"
+          ? Math.atan2(samples.reduce((sum, sample) => sum + Math.sin(sample[key]), 0), samples.reduce((sum, sample) => sum + Math.cos(sample[key]), 0))
+          : median(samples.map((sample) => sample[key]));
+      }
+      const mad = (key) => median(samples.map((sample) =>
+        Math.abs(key === "roll" ? angleDelta(sample[key], center[key]) : sample[key] - center[key])
+      ));
 
-    const mad = (key) =>
-      median(samples.map((sample) => Math.abs(sample[key] - center[key])));
-    const clamp = (value, min, max) =>
-      Math.max(min, Math.min(max, value));
+      targets.push({
+        name: zone.name,
+        eyeX: center.eyeX, eyeY: center.eyeY,
+        headX: center.headX, headY: center.headY, roll: center.roll,
+        eyeTolX: clamp(2.5 * mad("eyeX") + 0.035, 0.055, 0.15),
+        eyeTolY: clamp(2.5 * mad("eyeY") + 0.045, 0.065, 0.17),
+        headTolX: clamp(2.5 * mad("headX") + 0.025, 0.035, 0.12),
+        headTolY: clamp(2.5 * mad("headY") + 0.03, 0.04, 0.13),
+        sampleCount: samples.length
+      });
+    }
 
     const profile = {
-      version: 2,
+      version: 3,
       createdAt: new Date().toISOString(),
-      eyeX: center.eyeX,
-      eyeY: center.eyeY,
-      headX: center.headX,
-      headY: center.headY,
-      roll: center.roll,
-      eyeTolX: clamp(2.5 * mad("eyeX") + 0.035, 0.055, 0.13),
-      eyeTolY: clamp(2.5 * mad("eyeY") + 0.045, 0.065, 0.15),
-      headTolX: clamp(2.5 * mad("headX") + 0.025, 0.035, 0.10),
-      headTolY: clamp(2.5 * mad("headY") + 0.03, 0.04, 0.11),
-      sampleCount: samples.length
+      targets,
+      sampleCount: targets.reduce((sum, target) => sum + target.sampleCount, 0)
     };
-
-    try {
-      localStorage.setItem(GAZE_KEY, JSON.stringify(profile));
-    } catch {
-      throw new Error("Your browser could not save the calibration. Check that site storage is enabled, then try again.");
-    }
+    try { localStorage.setItem(GAZE_KEY, JSON.stringify(profile)); }
+    catch { throw new Error("Your browser could not save the calibration. Check that site storage is enabled, then try again."); }
 
     refreshGazeCalibrationStatus();
-    updateGazeCalibrationStatus("Head and eye calibration saved. You can start your study session now.");
+    updateGazeCalibrationStatus("All three study zones saved. Latent can recognize your calibrated screen, notebook, and reading directions.");
   } catch (error) {
-    console.error("Head and eye calibration failed:", error);
+    console.error("Multi-zone eye calibration failed:", error);
     updateGazeCalibrationStatus(`Calibration failed: ${error.message}`);
   } finally {
     stream?.getTracks().forEach((track) => track.stop());
-    if (faceLandmarker) {
-      try { faceLandmarker.close(); } catch {}
-      faceLandmarker = null;
-    }
+    if (faceLandmarker) { try { faceLandmarker.close(); } catch {} faceLandmarker = null; }
     el.live.srcObject = null;
     el.stage.hidden = true;
     el["gaze-calibrate"].disabled = false;
@@ -441,7 +441,6 @@ async function calibrateHeadAndEyes() {
     el.recalibrate.disabled = false;
   }
 }
-
 // --------------------------------------------------
 // CAMERA CALIBRATION
 // --------------------------------------------------
@@ -798,6 +797,10 @@ async function start() {
       n: 0,
       lastT: 0,
       nextLapse: 0,
+      lastFaceAt: 0,
+      lastPoseAt: 0,
+      cachedGazeScore: null,
+      cachedPostureScore: null,
 
       t0: performance.now(),
       startedAt: Date.now(),
@@ -904,18 +907,23 @@ async function sample(S, t) {
       performance.now()
     );
 
-    const result = S.lm.detectForVideo(
-      src,
-      timestamp
-    );
+    const now = performance.now();
 
-    const landmarks =
-      result.landmarks?.[0] || null;
-
-    const faceResult = S.faceLm.detectForVideo(src, timestamp);
-    const face = faceFeatures(faceResult.faceLandmarks?.[0]);
-    const postureScore = scoreAgainstCalibration(landmarks, S.calibration);
-    const gazeScore = scoreGaze(face, S.gazeCalibration);
+    // Refresh eye direction more often than posture, while avoiding two
+    // expensive model passes on every sample tick.
+    if (!S.lastFaceAt || now - S.lastFaceAt >= 180) {
+      const faceResult = S.faceLm.detectForVideo(src, timestamp);
+      S.cachedGazeScore = scoreGaze(faceFeatures(faceResult.faceLandmarks?.[0]), S.gazeCalibration);
+      S.lastFaceAt = now;
+    }
+    if (!S.lastPoseAt || now - S.lastPoseAt >= 360) {
+      const result = S.lm.detectForVideo(src, timestamp);
+      const landmarks = result.landmarks?.[0] || null;
+      S.cachedPostureScore = scoreAgainstCalibration(landmarks, S.calibration);
+      S.lastPoseAt = now;
+    }
+    const postureScore = S.cachedPostureScore;
+    const gazeScore = S.cachedGazeScore;
 
     if (postureScore !== null && gazeScore !== null && Number.isFinite(postureScore)) {
       // Screen-directed gaze is the primary signal. Posture is only a light
