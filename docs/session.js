@@ -1247,8 +1247,8 @@ function report(S, url) {
   // Store short, aggregate timeline buckets only. No camera frames or recordings
   // are persisted; each bucket contains durations for four behavior categories.
   const timeline = [];
-  for (let start = 0; start < total; start += 10) {
-    const end = Math.min(total, start + 10);
+  for (let start = 0; start < total; start += 30) {
+    const end = Math.min(total, start + 30);
     const bucket = { start, end, focused: 0, changed: 0, blocked: 0, unknown: 0 };
     for (const r of recs) {
       const overlap = Math.max(0, Math.min(end, r.t) - Math.max(start, r.t - r.dt));
@@ -1269,6 +1269,7 @@ function report(S, url) {
     const history = JSON.parse(localStorage.getItem(key) || "[]");
     history.push({
       id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+      metricVersion: 2,
       name: "Study session",
       date: new Date(S.startedAt || Date.now()).toISOString(),
       durationSeconds: Math.round(total),
@@ -1278,7 +1279,7 @@ function report(S, url) {
       changedBehaviorSeconds: Math.round(changedTime),
       blockedSeconds: Math.round(blockedTime),
       estimatePercent: knownTime > 0 ? Math.round(100 * focused / knownTime) : null,
-      trackingCoveragePercent: total > 0 ? Math.round(100 * knownTime / total) : 0,
+      trackingCoveragePercent: total > blockedTime ? Math.round(100 * knownTime / (total - blockedTime)) : 0,
       blockedSites: Object.entries(S.by || {}).map(([site, seconds]) => ({ site, seconds: Math.round(seconds) })),
       timeline
     });
