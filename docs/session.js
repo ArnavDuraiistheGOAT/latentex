@@ -898,6 +898,8 @@ async function sample(S, t) {
   let raw = 0.5;
   let observationKnown = false;
   let gazeDeviation = null;
+  let inStudyZone = false;
+  let zoneMatch = 0;
 
   if (onBlocked) {
     raw = CFG.ABSENT;
@@ -926,14 +928,31 @@ async function sample(S, t) {
     const gazeScore = S.cachedGazeScore;
 
     if (gazeScore !== null && (postureScore === null || Number.isFinite(postureScore))) {
-      // Eye and head direction are primary. Pose is a small supporting signal
-      // when available, but a missed shoulder landmark must not erase valid gaze.
+      // A nearest-zone match is not enough: distant directions used to receive
+      // a middling score and the HMM could preserve an old "focused" belief.
+      // Require both eye and head signals to remain reasonably close to a
+      // calibrated zone. Pose is supporting evidence only.
       gazeDeviation = Math.max(gazeScore.headDistance, gazeScore.eyeDistance);
+      zoneMatch = gazeScore.combined;
+      inStudyZone =
+        zoneMatch >= 0.70 &&
+        gazeScore.eyeScore >= 0.55 &&
+        gazeScore.headScore >= 0.50;
+
       const combined = postureScore === null
         ? 0.58 * gazeScore.headScore + 0.42 * gazeScore.eyeScore
         : 0.10 * postureScore + 0.52 * gazeScore.headScore + 0.38 * gazeScore.eyeScore;
-      raw = Math.max(0.001, Math.min(0.999, 0.03 + 0.94 * combined));
+
+      raw = inStudyZone
+        ? Math.max(0.001, Math.min(0.999, 0.03 + 0.94 * combined))
+        : 0.02;
       observationKnown = true;
+
+      // Explicitly leave the focused state when the live direction is outside
+      // every calibrated zone. Do not let historical focus smooth over it.
+      if (!inStudyZone) {
+        S.belief = [0.20, 0.80];
+      }
     }
   }
 
@@ -965,6 +984,8 @@ async function sample(S, t) {
     dt,
     raw,
     smooth: S.belief[0],
+    studyZone: inStudyZone,
+    zoneMatch,
     blocked: onBlocked,
     known: observationKnown,
     background
@@ -984,6 +1005,7 @@ async function sample(S, t) {
   const ok =
     observationKnown &&
     !onBlocked &&
+    inStudyZone &&
     r.smooth >= CFG.THRESH;
 
   // LIVE STATUS
@@ -1007,9 +1029,9 @@ async function sample(S, t) {
       ? "Tracking unavailable · keep your face and shoulders visible, improve lighting, and check camera placement."
       : onBlocked
         ? "A blocked site is active · this time is counted separately from camera observations."
-        : gazeDeviation > 1
-          ? "Direction differs from your calibrated baseline · this is a visible-behavior signal, not proof of distraction."
-          : "Tracking active · posture and approximate gaze landmarks are currently usable.";
+        : !inStudyZone
+          ? "Your eyes/head are outside the calibrated study zones · time is marked as changed behavior."
+          : `Matching study zone: ${gazeScore?.target || "study area"} · eye and head direction are within your calibrated range.`;
   }
 
   el.clock.textContent = fmt(t);
