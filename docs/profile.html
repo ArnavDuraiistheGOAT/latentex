@@ -346,10 +346,6 @@ footer {
       <p class="muted">A tolerance is the allowed variation around the calibration center. A wider tolerance makes the classifier less sensitive to movement.</p>
     </section>
 
-    <details class="card">
-      <summary>View saved calibration data (advanced)</summary>
-      <pre id="raw-data"></pre>
-    </details>
   </div>
 
   <section id="empty" class="card empty" hidden>
@@ -449,7 +445,6 @@ function loadProfile() {
     ? "A useful number of samples were collected."
     : "This profile has relatively few samples. Consider recalibrating in good lighting.");
 
-  $("raw-data").textContent = JSON.stringify(profile, null, 2);
 }
 
 $("refresh").addEventListener("click", loadProfile);
