@@ -299,11 +299,11 @@ const angleDelta = (a,b) => Math.atan2(Math.sin(a-b),Math.cos(a-b));
 const clamp01 = v => Math.max(0,Math.min(1,v));
 function scoreGaze(features, profile) {
   if (!features || !profile) return null;
-  const headX = Math.abs(features.headX-profile.headX) / Math.max(profile.headTolX,0.045);
-  const headY = Math.abs(features.headY-profile.headY) / Math.max(profile.headTolY,0.05);
+  const headX = Math.abs(features.headX-profile.headX) / Math.max(profile.headTolX,0.035);
+  const headY = Math.abs(features.headY-profile.headY) / Math.max(profile.headTolY,0.04);
   const roll = Math.abs(angleDelta(features.roll,profile.roll)) / 0.22;
-  const eyeX = Math.abs(features.eyeX-profile.eyeX) / Math.max(profile.eyeTolX,0.075);
-  const eyeY = Math.abs(features.eyeY-profile.eyeY) / Math.max(profile.eyeTolY,0.09);
+  const eyeX = Math.abs(features.eyeX-profile.eyeX) / Math.max(profile.eyeTolX,0.055);
+  const eyeY = Math.abs(features.eyeY-profile.eyeY) / Math.max(profile.eyeTolY,0.065);
   const headScore = clamp01(1-Math.max(headX,headY,roll)/1.15);
   const eyeScore = clamp01(1-Math.max(eyeX,eyeY)/1.05);
   return { headScore, eyeScore, eyeX, eyeY, headX, headY };
