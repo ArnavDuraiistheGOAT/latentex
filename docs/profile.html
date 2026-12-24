@@ -383,18 +383,24 @@ function setRange(id, tolerance, max) {
 function loadProfile() {
   let gaze = null;
   try { gaze = JSON.parse(localStorage.getItem(GAZE_KEY) || "null"); } catch {}
-  show("gaze-summary", gaze && gaze.version === 2 && Number.isFinite(gaze.headX) && Number.isFinite(gaze.eyeX)
-    ? `Saved ${new Date(gaze.createdAt).toLocaleString()} · head center (${gaze.headX.toFixed(3)}, ${gaze.headY.toFixed(3)}) · eye center (${gaze.eyeX.toFixed(3)}, ${gaze.eyeY.toFixed(3)}) · ${gaze.sampleCount || 0} samples.`
+  const hasGaze = gaze && gaze.version === 2 &&
+    Number.isFinite(gaze.headX) && Number.isFinite(gaze.eyeX);
+  show("gaze-summary", hasGaze
+    ? `Saved ${gaze.createdAt ? new Date(gaze.createdAt).toLocaleString() : "date unavailable"} · head center (${gaze.headX.toFixed(3)}, ${Number.isFinite(gaze.headY) ? gaze.headY.toFixed(3) : "—"}) · eye center (${gaze.eyeX.toFixed(3)}, ${Number.isFinite(gaze.eyeY) ? gaze.eyeY.toFixed(3) : "—"}) · ${gaze.sampleCount || 0} samples.`
     : "No eye-gaze baseline saved on this device. Calibrate it to add your head and eye baseline here.");
-  let profile = null;
-  try {
-    profile = JSON.parse(localStorage.getItem(KEY) || "null");
-  } catch {
-    profile = null;
-  }
 
+  let profile = null;
+  try { profile = JSON.parse(localStorage.getItem(KEY) || "null"); } catch {}
+  // Current calibration stores the head baseline in workDirections rather
+  // than headCenter. Support both the current and earlier profile shapes.
+  const directions = Array.isArray(profile?.workDirections)
+    ? profile.workDirections.filter(Number.isFinite)
+    : [];
+  const headCenter = Number.isFinite(profile?.headCenter)
+    ? profile.headCenter
+    : (directions.length ? directions[0] : null);
   const valid = profile && profile.version === 1 &&
-    Number.isFinite(profile.headCenter) &&
+    Number.isFinite(headCenter) &&
     Number.isFinite(profile.shoulderCenter);
 
   $("profile-content").hidden = !valid;
@@ -405,12 +411,16 @@ function loadProfile() {
     ? `Created ${new Date(profile.createdAt).toLocaleString()}`
     : "Creation date unavailable");
 
-  show("head-center", degrees(profile.headCenter));
+  show("head-center", degrees(headCenter));
   show("shoulder-center", degrees(profile.shoulderCenter));
   show("torso-center", degrees(profile.torsoCenter));
 
-  show("head-tolerance", `±${degrees(profile.headTolerance)} allowed variation`);
-  show("shoulder-tolerance", `±${degrees(profile.shoulderTolerance)} allowed variation`);
+  show("head-tolerance", Number.isFinite(profile.headTolerance)
+    ? `±${degrees(profile.headTolerance)} allowed variation`
+    : "Tolerance not available");
+  show("shoulder-tolerance", Number.isFinite(profile.shoulderTolerance)
+    ? `±${degrees(profile.shoulderTolerance)} allowed variation`
+    : "Tolerance not available");
   show("torso-tolerance", profile.torsoTolerance == null
     ? "Torso not available in this calibration"
     : `±${degrees(profile.torsoTolerance)} allowed variation`);
@@ -423,12 +433,9 @@ function loadProfile() {
     : "—");
   show("version", String(profile.version));
 
-  const dirs = Array.isArray(profile.workDirections) && profile.workDirections.length
-    ? profile.workDirections
-    : [profile.headCenter];
-
+  const displayDirections = directions.length ? directions : [headCenter];
   $("directions").replaceChildren();
-  dirs.forEach((angle, index) => {
+  displayDirections.forEach((angle, index) => {
     const row = document.createElement("p");
     row.textContent = `Study direction ${index + 1}: ${degrees(angle)}`;
     $("directions").append(row);
