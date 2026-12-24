@@ -934,11 +934,12 @@ async function sample(S, t) {
     dt
   );
 
-  // A hidden tab is not automatically an unknown observation. The worker
-  // continues requesting frames; if Chrome still throttles/suspends vision,
-  // account for that interval separately rather than calling it distraction.
+  // A hidden tab is not automatically unknown: keep classifying every
+  // fresh frame the browser provides. If a hidden tab is throttled/suspended,
+  // do not apply one fresh frame to the entire unobserved gap.
   const background = document.visibilityState === "hidden" &&
-    !observationKnown && !onBlocked;
+    !onBlocked && (!observationKnown || dt > 0.35);
+  if (background) observationKnown = false;
 
   const r = {
     t,
