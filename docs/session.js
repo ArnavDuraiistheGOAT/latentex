@@ -925,14 +925,13 @@ async function sample(S, t) {
     const postureScore = S.cachedPostureScore;
     const gazeScore = S.cachedGazeScore;
 
-    if (postureScore !== null && gazeScore !== null && Number.isFinite(postureScore)) {
-      // Screen-directed gaze is the primary signal. Posture is only a light
-      // supporting signal so ordinary posture shifts do not swamp eye/head direction.
+    if (gazeScore !== null && (postureScore === null || Number.isFinite(postureScore))) {
+      // Eye and head direction are primary. Pose is a small supporting signal
+      // when available, but a missed shoulder landmark must not erase valid gaze.
       gazeDeviation = Math.max(gazeScore.headDistance, gazeScore.eyeDistance);
-      const combined =
-        0.10 * postureScore +
-        0.52 * gazeScore.headScore +
-        0.38 * gazeScore.eyeScore;
+      const combined = postureScore === null
+        ? 0.58 * gazeScore.headScore + 0.42 * gazeScore.eyeScore
+        : 0.10 * postureScore + 0.52 * gazeScore.headScore + 0.38 * gazeScore.eyeScore;
       raw = Math.max(0.001, Math.min(0.999, 0.03 + 0.94 * combined));
       observationKnown = true;
     }
