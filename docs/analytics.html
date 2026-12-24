@@ -425,7 +425,7 @@ function renderInsights(a){
  });
 }
 function render(){
- const a=read();$("dashboard").hidden=!a.length;$("empty").hidden=!!a.length;$("timeline-panel").hidden=!a.length;
+ const a=read();$("dashboard").hidden=!a.length;$("empty").hidden=!!a.length;$("insights").hidden=!a.length;
  if(!a.length)return;
  const total=a.reduce((s,v)=>s+v.durationSeconds,0),known=a.reduce((s,v)=>s+(v.knownSeconds||0),0),background=a.reduce((s,v)=>s+(v.backgroundSeconds||0),0),nonBlocked=a.reduce((s,v)=>s+Math.max(0,v.durationSeconds-(v.blockedSeconds||0)-(v.backgroundSeconds||0)),0),focus=a.reduce((s,v)=>s+(v.estimatedBehaviorSeconds||0),0),blocked=a.reduce((s,v)=>s+(v.blockedSeconds||0),0),changed=a.reduce((s,v)=>s+(v.changedBehaviorSeconds||0),0),unknown=a.reduce((s,v)=>s+(v.unknownSeconds||0),0);
  $("sessions").textContent=a.length;$("average").textContent=known?Math.round(focus/known*100)+"%":"—";$("studytime").textContent=fmt(total);$("coverage").textContent=nonBlocked?Math.round(known/nonBlocked*100)+"%":"—";
