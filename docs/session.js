@@ -968,7 +968,7 @@ async function sample(S, t) {
     el.badge.textContent = "BLOCKED SITE";
     el.badge.classList.remove("on");
   } else if (ok) {
-    el.badge.textContent = "FOCUS ESTIMATE";
+    el.badge.textContent = "BASELINE MATCH";
     el.badge.classList.add("on");
   } else {
     el.badge.textContent = "CHANGED BEHAVIOR";
