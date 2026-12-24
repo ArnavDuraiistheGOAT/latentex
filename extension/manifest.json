@@ -1,12 +1,15 @@
 {
   "manifest_version": 3,
   "name": "Latent Focus",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "description": "Connects to Latent sessions, locally redirects blocked sites, and checks GitHub for extension updates.",
   "action": {
     "default_popup": "popup.html",
     "default_title": "Latent Focus"
   },
+  "host_permissions": [
+    "https://raw.githubusercontent.com/*"
+  ],
   "permissions": [
     "tabs",
     "alarms",
