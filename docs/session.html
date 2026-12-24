@@ -299,6 +299,11 @@ footer {
 .tracking-quality{font-size:12px;line-height:1.6;min-height:1.6em;margin:8px 0 18px}
 @media(max-width:600px){.first-session-guide{padding:15px}.first-session-guide li{font-size:12px}}
 </style>
+
+<style id="latent-camera-indicator">
+.stage{position:relative}
+.camera-indicator{position:absolute;left:12px;top:12px;z-index:2;padding:6px 9px;border-radius:999px;background:rgba(17,24,20,.78);color:#fff;font:10px/1.2 ui-monospace,monospace;letter-spacing:.08em}
+</style>
 </head>
 <body>
 <header class="app-nav"><a class="app-brand" href="index.html">Latent.</a><nav aria-label="Main navigation"><a href="index.html">Home</a><a href="session.html" aria-current="page">Session</a><a href="analytics.html">Analytics</a><a href="profile.html">Profile</a></nav></header>
@@ -368,6 +373,7 @@ footer {
 
   <div class="stage" id="stage" hidden>
     <video id="live" muted playsinline aria-label="Live camera preview"></video>
+    <span class="camera-indicator">CAMERA ON · LOCAL</span>
     <span class="clock" id="clock">0:00</span>
     <span class="badge" id="badge">IDLE</span>
   </div>
