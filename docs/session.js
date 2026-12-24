@@ -1207,7 +1207,7 @@ function episodes(recs, total) {
     const changed =
       r.known &&
       !r.blocked &&
-      r.smooth < CFG.THRESH;
+      (!r.studyZone || r.smooth < CFG.THRESH);
 
     if (changed && start === null) {
       start = r.t - r.dt;
