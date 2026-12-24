@@ -20,7 +20,7 @@ Chrome does not permit an unpacked extension to silently replace its own code fr
 ## Privacy and permissions
 
 - Blocking and URL matching stay on your device.
-- The checker makes a read-only request to GitHub for the public extension manifest.
+- The checker makes a read-only request to GitHub for the public extension manifest. The `host_permissions` entry is limited to `raw.githubusercontent.com` for that check.
 - `alarms` schedules periodic checks, `storage` remembers the last check and notified version, and the action badge announces new versions.
 - `tabs` supports local URL matching and redirects.
 - Blocking is active only while a Latent study session is connected and running.
