@@ -1,23 +1,26 @@
 # Latent Focus extension
 
-The Chrome/Edge/Brave extension connects to the deployed Latent study session at **https://latentex.vercel.app/session.html**.
+Latent Focus connects to **https://latentex.vercel.app/session.html** and locally redirects sites on your block list while a study session is active.
 
-While a study session is running, it checks the block list stored by that session locally in your browser and redirects matching sites to the movement-break page at **https://latentex.vercel.app/exercise.html**. The session is told when a blocked page is active so that blocked time is treated correctly. Closing or stopping the study session lifts blocking.
+## Install
 
-## Install or update
+1. Download the latest ZIP from this repository and extract it.
+2. Open `chrome://extensions` and enable **Developer mode**.
+3. Select **Load unpacked** and choose the `extension` folder.
+4. Open the Latent session page and start a session.
 
-1. Download the latest repository ZIP from GitHub and extract it.
-2. Open `chrome://extensions` (or `edge://extensions`) and enable **Developer mode**.
-3. If an older Latent Focus extension is installed, remove it.
-4. Choose **Load unpacked** and select the `extension` folder from the newly extracted repository.
-5. Open **https://latentex.vercel.app/session.html**, add your block-list entries, and start a study session.
-6. Click the Latent toolbar icon. It should show the active session and your block-rule count.
+## Updates
 
-If you already use the unpacked extension, replace its files with the latest `extension` folder, click **Reload** on its card in `chrome://extensions`, and reload the Latent session page.
+The extension checks the GitHub `extension/manifest.json` version when it starts and every six hours. It also has a **Check for updates** button. When a newer version is found, the popup shows an update notice and Chrome displays a notification.
 
-## Notes
+Selecting **Get latest version** downloads the repository ZIP. To apply the update to an unpacked extension, extract the ZIP, replace the installed extension folder with the new `extension` folder, then click **Reload** on its card at `chrome://extensions`.
 
-- Works in Chrome, Edge, and Brave. It is not packaged for the Chrome Web Store.
-- The extension uses the `tabs` permission to compare open page URLs against your rules and redirect matching tabs.
-- URL matching and the block list stay on your device. The extension does not send browsing history to a server.
-- Blocking is active only while the Latent study session is connected and running.
+Chrome does not permit an unpacked extension to silently replace its own code from GitHub. This checker detects and announces updates; it does not bypass Chrome's extension installation controls.
+
+## Privacy and permissions
+
+- Blocking and URL matching stay on your device.
+- The checker makes a read-only request to GitHub for the public extension manifest.
+- `alarms` schedules periodic checks, `notifications` displays update alerts, and `storage` remembers the last check and notified version.
+- `tabs` supports local URL matching and redirects.
+- Blocking is active only while a Latent study session is connected and running.
