@@ -179,7 +179,7 @@ const PI = [
 
 function step(b, raw, dt) {
   // Increase transition responsiveness so sustained direction changes register sooner.
-  const l = Math.pow(LAM, dt * 1.8);
+  const l = Math.pow(LAM, dt * 3.0);
 
   const p0 =
     b[0] * (PI[0] + l * PI[1]) +
@@ -303,8 +303,8 @@ function scoreGaze(features, profile) {
   const roll = Math.abs(angleDelta(features.roll,profile.roll)) / 0.22;
   const eyeX = Math.abs(features.eyeX-profile.eyeX) / Math.max(profile.eyeTolX,0.075);
   const eyeY = Math.abs(features.eyeY-profile.eyeY) / Math.max(profile.eyeTolY,0.09);
-  const headScore = clamp01(1-Math.max(headX,headY,roll)/2.0);
-  const eyeScore = clamp01(1-Math.max(eyeX,eyeY)/1.8);
+  const headScore = clamp01(1-Math.max(headX,headY,roll)/1.15);
+  const eyeScore = clamp01(1-Math.max(eyeX,eyeY)/1.05);
   return { headScore, eyeScore, eyeX, eyeY, headX, headY };
 }
 
@@ -907,8 +907,8 @@ async function sample(S, t) {
     if (postureScore !== null && gazeScore !== null && Number.isFinite(postureScore)) {
       // Head and eye direction now contribute independently. A face/eye tracking
       // failure is unknown rather than silently treated as centered or focused.
-      const combined = 0.25 * postureScore + 0.375 * gazeScore.headScore + 0.375 * gazeScore.eyeScore;
-      raw = Math.max(0.001, Math.min(0.999, 0.08 + 0.84 * combined));
+      const combined = 0.15 * postureScore + 0.45 * gazeScore.headScore + 0.40 * gazeScore.eyeScore;
+      raw = Math.max(0.001, Math.min(0.999, 0.03 + 0.94 * combined));
       observationKnown = true;
     }
   }
