@@ -9,18 +9,18 @@ Latent Focus connects to **https://latentex.vercel.app/session.html** and locall
 3. Select **Load unpacked** and choose the `extension` folder.
 4. Open the Latent session page and start a session.
 
-## Updates
+## GitHub update checker
 
-The extension checks the GitHub `extension/manifest.json` version when it starts and every six hours. It also has a **Check for updates** button. When a newer version is found, the popup shows an update notice and Chrome displays a notification.
+The extension checks the GitHub `extension/manifest.json` version when installed or started, then every six hours. The popup also has a **Check for updates** button. When a newer version is found, a **NEW** badge appears on the Latent toolbar icon and the popup displays the available version.
 
-Selecting **Get latest version** downloads the repository ZIP. To apply the update to an unpacked extension, extract the ZIP, replace the installed extension folder with the new `extension` folder, then click **Reload** on its card at `chrome://extensions`.
+Choose **Get latest version** to download the repository ZIP. To apply an update to an unpacked extension, extract the ZIP, replace the installed extension folder with the new `extension` folder, then click **Reload** on its card at `chrome://extensions`.
 
-Chrome does not permit an unpacked extension to silently replace its own code from GitHub. This checker detects and announces updates; it does not bypass Chrome's extension installation controls.
+Chrome does not permit an unpacked extension to silently replace its own code from GitHub. This checker detects and announces updates; it does not bypass Chrome's extension installation controls. A Chrome Web Store release is needed for normal automatic extension-code updates.
 
 ## Privacy and permissions
 
 - Blocking and URL matching stay on your device.
 - The checker makes a read-only request to GitHub for the public extension manifest.
-- `alarms` schedules periodic checks, `notifications` displays update alerts, and `storage` remembers the last check and notified version.
+- `alarms` schedules periodic checks, `storage` remembers the last check and notified version, and the action badge announces new versions.
 - `tabs` supports local URL matching and redirects.
 - Blocking is active only while a Latent study session is connected and running.
