@@ -287,6 +287,18 @@ footer {
   background-repeat: no-repeat !important;
 }
 </style>
+
+<style id="latent-session-onboarding">
+.first-session-guide{margin:18px 0 22px;padding:18px 20px;border:1px solid rgba(0,0,0,.12);border-radius:14px;background:#f8f8f6}
+.first-session-guide summary{cursor:pointer;font-weight:650;color:#171816;list-style:none}
+.first-session-guide summary::-webkit-details-marker{display:none}
+.first-session-guide ol{margin:14px 0 10px;padding-left:22px;display:grid;gap:9px}
+.first-session-guide li{padding-left:4px;line-height:1.6;color:#444;font-size:13px}
+.first-session-guide li strong{color:#171816}
+.first-session-guide>p{font-size:12px;line-height:1.65;margin:12px 0 0}
+.tracking-quality{font-size:12px;line-height:1.6;min-height:1.6em;margin:8px 0 18px}
+@media(max-width:600px){.first-session-guide{padding:15px}.first-session-guide li{font-size:12px}}
+</style>
 </head>
 <body>
 <header class="app-nav"><a class="app-brand" href="index.html">Latent.</a><nav aria-label="Main navigation"><a href="index.html">Home</a><a href="session.html" aria-current="page">Session</a><a href="analytics.html">Analytics</a><a href="profile.html">Profile</a></nav></header>
@@ -299,6 +311,16 @@ footer {
     and blink analysis happen locally in this browser.
   </p>
 
+
+  <details class="first-session-guide" open>
+    <summary>First session setup <span class="muted">· three quick steps</span></summary>
+    <ol>
+      <li><strong>Position your camera.</strong> Keep your face and shoulders visible, with the camera near eye level.</li>
+      <li><strong>Calibrate your baseline.</strong> Complete head and eye calibration, then posture calibration when prompted.</li>
+      <li><strong>Start studying.</strong> Keep your usual work area in view. You can end the session at any time.</li>
+    </ol>
+    <p class="muted">Camera processing happens in this browser. A temporary recording is kept in tab memory to create your session review; it is not uploaded and is cleared when the tab is closed or reloaded.</p>
+  </details>
   <details class="settings-disclosure">
     <summary>Blocked-site settings <span class="muted">· optional</span></summary>
     <section>
@@ -349,6 +371,7 @@ footer {
     <span class="clock" id="clock">0:00</span>
     <span class="badge" id="badge">IDLE</span>
   </div>
+  <p id="tracking-quality" class="muted tracking-quality" role="status" aria-live="polite">Tracking status will appear when the camera starts.</p>
 
   <section class="blink-panel" aria-live="polite">
     <strong>Personal blink-rate monitor</strong>
