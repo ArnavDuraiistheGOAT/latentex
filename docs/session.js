@@ -59,7 +59,8 @@ const el = Object.fromEntries(
     "recalibrate",
     "calibration-help",
     "gaze-calibrate",
-    "gaze-calibration-status"
+    "gaze-calibration-status",
+    "tracking-quality"
   ].map((id) => [id, document.getElementById(id)])
 );
 
@@ -398,10 +399,10 @@ async function calibrateHeadAndEyes() {
       headX: center.headX,
       headY: center.headY,
       roll: center.roll,
-      eyeTolX: clamp(3 * mad("eyeX") + 0.055, 0.075, 0.18),
-      eyeTolY: clamp(3 * mad("eyeY") + 0.07, 0.09, 0.22),
-      headTolX: clamp(3 * mad("headX") + 0.035, 0.045, 0.13),
-      headTolY: clamp(3 * mad("headY") + 0.04, 0.05, 0.15),
+      eyeTolX: clamp(2.5 * mad("eyeX") + 0.035, 0.055, 0.13),
+      eyeTolY: clamp(2.5 * mad("eyeY") + 0.045, 0.065, 0.15),
+      headTolX: clamp(2.5 * mad("headX") + 0.025, 0.035, 0.10),
+      headTolY: clamp(2.5 * mad("headY") + 0.03, 0.04, 0.11),
       sampleCount: samples.length
     };
 
@@ -882,6 +883,7 @@ async function sample(S, t) {
 
   let raw = 0.5;
   let observationKnown = false;
+  let gazeDeviation = null;
 
   if (onBlocked) {
     raw = CFG.ABSENT;
@@ -905,10 +907,13 @@ async function sample(S, t) {
     const gazeScore = scoreGaze(face, S.gazeCalibration);
 
     if (postureScore !== null && gazeScore !== null && Number.isFinite(postureScore)) {
-      // Head and eye direction now contribute independently. A face/eye tracking
-      // failure is unknown rather than silently treated as centered or focused.
+      // Normalized deviations above 1 mean the live face/eye direction has moved
+      // beyond the calibrated tolerance. Treat that as changed visible behavior
+      // promptly instead of letting the HMM preserve a high baseline indefinitely.
+      gazeDeviation = Math.max(gazeScore.headX, gazeScore.headY, gazeScore.eyeX, gazeScore.eyeY);
       const combined = 0.15 * postureScore + 0.45 * gazeScore.headScore + 0.40 * gazeScore.eyeScore;
       raw = Math.max(0.001, Math.min(0.999, 0.03 + 0.94 * combined));
+      if (gazeDeviation > 1) raw = Math.min(raw, 0.12);
       observationKnown = true;
     }
   }
@@ -968,6 +973,16 @@ async function sample(S, t) {
   } else {
     el.badge.textContent = "CHANGED BEHAVIOR";
     el.badge.classList.remove("on");
+  }
+
+  if (el["tracking-quality"]) {
+    el["tracking-quality"].textContent = !observationKnown
+      ? "Tracking unavailable · keep your face and shoulders visible, improve lighting, and check camera placement."
+      : onBlocked
+        ? "A blocked site is active · this time is counted separately from camera observations."
+        : gazeDeviation > 1
+          ? "Direction differs from your calibrated baseline · this is a visible-behavior signal, not proof of distraction."
+          : "Tracking active · posture and approximate gaze landmarks are currently usable.";
   }
 
   el.clock.textContent = fmt(t);
@@ -1198,10 +1213,13 @@ function report(S, url) {
     sum(() => true);
 
   const knownTime =
-    sum((r) => r.known);
+    sum((r) => r.known && !r.blocked);
+
+  const blockedTime =
+    sum((r) => r.blocked);
 
   const unknownTime =
-    total - knownTime;
+    Math.max(0, total - knownTime - blockedTime);
 
   const focused =
     sum(
@@ -1210,9 +1228,6 @@ function report(S, url) {
         !r.blocked &&
         r.smooth >= CFG.THRESH
     );
-
-  const blockedTime =
-    sum((r) => r.blocked);
 
   const changedTime =
     sum(
@@ -1229,12 +1244,32 @@ function report(S, url) {
       ? Math.round(100 * focused / knownTime)
       : 0;
 
+  // Store short, aggregate timeline buckets only. No camera frames or recordings
+  // are persisted; each bucket contains durations for four behavior categories.
+  const timeline = [];
+  for (let start = 0; start < total; start += 10) {
+    const end = Math.min(total, start + 10);
+    const bucket = { start, end, focused: 0, changed: 0, blocked: 0, unknown: 0 };
+    for (const r of recs) {
+      const overlap = Math.max(0, Math.min(end, r.t) - Math.max(start, r.t - r.dt));
+      if (!overlap) continue;
+      if (r.blocked) bucket.blocked += overlap;
+      else if (!r.known) bucket.unknown += overlap;
+      else if (r.smooth >= CFG.THRESH) bucket.focused += overlap;
+      else bucket.changed += overlap;
+    }
+    timeline.push(Object.fromEntries(Object.entries(bucket).map(([key, value]) =>
+      [key, typeof value === "number" ? Math.round(value * 10) / 10 : value]
+    )));
+  }
+
   // Save aggregate metrics only; never persist webcam frames, recordings, or time-lapse images.
   try {
     const key = "latent-session-history-v1";
     const history = JSON.parse(localStorage.getItem(key) || "[]");
     history.push({
       id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+      name: "Study session",
       date: new Date(S.startedAt || Date.now()).toISOString(),
       durationSeconds: Math.round(total),
       knownSeconds: Math.round(knownTime),
@@ -1244,7 +1279,8 @@ function report(S, url) {
       blockedSeconds: Math.round(blockedTime),
       estimatePercent: knownTime > 0 ? Math.round(100 * focused / knownTime) : null,
       trackingCoveragePercent: total > 0 ? Math.round(100 * knownTime / total) : 0,
-      blockedSites: Object.entries(S.by || {}).map(([site, seconds]) => ({ site, seconds: Math.round(seconds) }))
+      blockedSites: Object.entries(S.by || {}).map(([site, seconds]) => ({ site, seconds: Math.round(seconds) })),
+      timeline
     });
     localStorage.setItem(key, JSON.stringify(history.slice(-120)));
   } catch (error) { console.warn("Could not save Latent analytics:", error); }
@@ -1277,11 +1313,11 @@ function report(S, url) {
 
   addStat(fmt(total), "total session");
 
-  addStat(fmt(focused), "estimated focused");
+  addStat(fmt(focused), "baseline-matching behavior estimate");
 
-  addStat(fmt(changedTime), "changed behavior");
+  addStat(fmt(changedTime), "changed visible behavior");
 
-  addStat(fmt(unknownTime), "unknown");
+  addStat(fmt(unknownTime), "tracking unavailable");
 
   if (blockedTime > 0) {
     addStat(fmt(blockedTime), "blocked websites");
