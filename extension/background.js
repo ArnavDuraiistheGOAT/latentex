@@ -107,13 +107,8 @@ async function checkForUpdate(notify = true) {
     if (available && notify) {
       const saved = await chrome.storage.local.get("latentLastNotifiedVersion");
       if (saved.latentLastNotifiedVersion !== latest.version) {
-        chrome.notifications.create("latent-update", {
-          type: "basic",
-          iconUrl: "icon128.png",
-          title: "Latent Focus update available",
-          message: "Version " + latest.version + " is ready. Open the extension to update.",
-          priority: 1
-        });
+        chrome.action.setBadgeBackgroundColor({ color: "#111111" });
+        chrome.action.setBadgeText({ text: "NEW" });
         await chrome.storage.local.set({ latentLastNotifiedVersion: latest.version });
       }
     }
@@ -130,7 +125,4 @@ chrome.runtime.onInstalled.addListener(() => { checkForUpdate(true); });
 chrome.runtime.onStartup.addListener(() => { checkForUpdate(true); });
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === UPDATE_ALARM) checkForUpdate(true);
-});
-chrome.notifications.onClicked.addListener((id) => {
-  if (id === "latent-update") chrome.tabs.create({ url: UPDATE_PAGE });
 });
