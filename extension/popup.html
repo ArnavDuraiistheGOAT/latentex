@@ -32,14 +32,16 @@ a:hover{background:var(--soft);border-color:#cfcfca}
 </style>
 </head>
 <body>
-<header><div class="brand">latent<span>.</span></div><div class="version" id="version">FOCUS EXTENSION · 1.3.1</div></header>
+<header><div class="brand">Latent<span>.</span></div><div class="version" id="version">FOCUS EXTENSION · 1.3.1</div></header>
 <section class="intro"><div class="eyebrow">Stay with your session</div><h1>Focus, without the detours.</h1><p class="sub">Local site blocking for your active Latent study session.</p></section>
 <section class="status-card">
   <div class="status-line"><i id="dot" class="dot"></i><span id="status">Checking session…</span></div>
   <div class="stats"><span>Active block rules</span><b id="rules">0</b></div>
   <div class="stats"><span>Blocked redirects</span><b id="count">0</b></div>
 </section>
-<section id="update-card" class="status-card" style="display:none;margin-top:10px;background:#fafaf8"><div class="status-line"><i id="update-dot" class="dot"></i><span id="update-title">Checking for updates…</span></div><p id="update-copy" class="note" style="margin:8px 0 0"></p><button id="update-button" style="display:none;margin-top:12px">Get latest version</button></section>\n<button id="check-update" style="background:#fff;color:#111;border-color:var(--line)">Check for updates</button>\n<button id="toggle" disabled>Pause blocking</button>
+<section id="update-card" class="status-card" style="display:none;margin-top:10px;background:#fafaf8"><div class="status-line"><i id="update-dot" class="dot"></i><span id="update-title">Checking for updates…</span></div><p id="update-copy" class="note" style="margin:8px 0 0"></p><button id="update-button" style="display:none;margin-top:12px">Get latest version</button></section>
+<button id="check-update" style="background:#fff;color:#111;border-color:var(--line)">Check for updates</button>
+<button id="toggle" disabled>Pause blocking</button>
 <a href="https://latentex.vercel.app/session.html" target="_blank" rel="noopener">Open Latent session</a>
 <p class="note">Blocking runs only while a study session is active. Your block list is checked locally in your browser.</p>
 <script src="popup.js"></script>
