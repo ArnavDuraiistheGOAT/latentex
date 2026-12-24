@@ -287,8 +287,8 @@ footer {
 </section>
 
 <section id="dashboard"><div class="grid">
-<article class="card"><div class="label">Sessions</div><div class="metric" id="sessions">0</div><div class="label">Saved on this device</div></article><article class="card"><div class="label">Average behavior estimate</div><div class="metric" id="average">—</div><div class="label">Classifiable session time</div></article><article class="card"><div class="label">Study time</div><div class="metric" id="studytime">0h</div><div class="label">Across saved sessions</div></article><article class="card"><div class="label">Tracking coverage</div><div class="metric" id="coverage">—</div><div class="label">Usable observations</div></article></div>
-<div class="layout"><article class="card"><h2>Behavior estimate by session</h2><canvas id="trend" class="chart" width="900" height="280"></canvas><div class="legend"><span><i class="dot"></i>Behavior estimate</span><span><i class="dot cyan"></i>Tracking coverage</span></div></article><article class="card"><h2>Where session time went</h2><div id="breakdown"></div><p class="muted label">Unknown time is excluded from the behavior estimate.</p></article></div>
+<article class="card"><div class="label">Sessions</div><div class="metric" id="sessions">0</div><div class="label">Saved on this device</div></article><article class="card"><div class="label">Average baseline match</div><div class="metric" id="average">—</div><div class="label">Classifiable session time</div></article><article class="card"><div class="label">Study time</div><div class="metric" id="studytime">0h</div><div class="label">Across saved sessions</div></article><article class="card"><div class="label">Tracking coverage</div><div class="metric" id="coverage">—</div><div class="label">Usable observations</div></article></div>
+<div class="layout"><article class="card"><h2>Baseline match by session</h2><canvas id="trend" class="chart" width="900" height="280"></canvas><div class="legend"><span><i class="dot"></i>Baseline match</span><span><i class="dot cyan"></i>Tracking coverage</span></div></article><article class="card"><h2>Where session time went</h2><div id="breakdown"></div><p class="muted label">Unknown time is excluded from the behavior estimate.</p></article></div>
 <article class="card" style="margin-top:14px"><h2>Recent sessions</h2><div style="overflow-x:auto"><table><thead><tr><th>Session</th><th>Date</th><th>Duration</th><th>Baseline match</th><th>Coverage</th><th>Blocked</th></tr></thead><tbody id="rows"></tbody></table></div></article></section>
 <section id="timeline-panel" class="card timeline-panel" hidden>
 <h2>Session timeline</h2>
@@ -367,7 +367,7 @@ function renderTimeline(a){
  const item=a.find(v=>(v.id||v.date)===select.value)||a[a.length-1];
  container.replaceChildren();
  if(!Array.isArray(item.timeline)||!item.timeline.length){
-  const note=document.createElement("p");note.className="muted";note.textContent="A detailed timeline is not available for this older session. New sessions save private, ten-second aggregate summaries.";container.append(note);return;
+  const note=document.createElement("p");note.className="muted";note.textContent="A detailed timeline is not available for this older session. New sessions save private, thirty-second aggregate summaries.";container.append(note);return;
  }
  item.timeline.forEach(bucket=>{
   const row=document.createElement("div");row.className="timeline-row";
