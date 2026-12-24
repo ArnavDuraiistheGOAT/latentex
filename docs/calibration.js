@@ -258,7 +258,7 @@ export function scoreAgainstCalibration(lm, profile) {
   const shoulderDelta = Math.abs(angleDiff(f.shoulder, profile.shoulderCenter));
   const useTorso = f.torso !== null && profile.torsoCenter !== null && profile.torsoCenter !== undefined;
 
-  // A wider tolerance avoids treating ordinary movement as a definite attention failure.
+  // Tolerances compare visible movement with the calibrated baseline; they do not infer attention.
   const headPart = clamp(1 - headDelta / Math.max(profile.headTolerance * 1.35, 0.18), 0, 1);
   const shoulderPart = clamp(1 - shoulderDelta / Math.max(profile.shoulderTolerance * 1.8, 0.20), 0, 1);
   if (!useTorso) return (0.55 * headPart + 0.20 * shoulderPart) / 0.75;   // same scale, no torso term
