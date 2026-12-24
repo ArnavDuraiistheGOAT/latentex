@@ -2,16 +2,17 @@
 
 ![Demo on synthetic data](docs/demo.gif)
 
-Privacy-first focus detection for a study timelapse app. It estimates how focused you are from
-head pose, and (optionally) which site is in your active tab, then smooths the result over time
-with a two-state hidden Markov model.
+A privacy-first study companion prototype. It compares visible posture, head direction, and
+approximate eye direction with a personal baseline, then smooths those observations over time.
+These are behavioral estimates, not a measurement of attention, concentration, or learning.
 
 There are two ways to use it:
 
 1. **Study session page** (`docs/session.html`): runs entirely in the browser with your camera.
-   You are focused by default; you count as idle on a blocked site, when your head or posture turns
-   away, or when no one is in view. At the end you get your focus percentage, a graph, clips of the
-   moments you drifted, and a time lapse. Nothing is uploaded.
+   It reports baseline-matching behavior, changed visible behavior, tracking-unavailable time,
+   and blocked-site time separately. At the end you get a session estimate, graph, selected clips,
+   and a time lapse. A temporary recording stays in tab memory for the review; it is not uploaded
+   and is discarded when the tab is closed or reloaded.
 2. **Python command line**: analyzes a saved video and renders a blurred demo.
 
 ## Study session page
@@ -55,5 +56,6 @@ The first run on a real video downloads MediaPipe's small pose model (needs inte
 ## Privacy
 
 The Python pipeline never writes frames to disk or keeps an image history, and its demo output is
-blurred. The session page keeps its recording only in the tab's memory, never uploads it, and erases
-it when the page is closed or reloaded.
+blurred. The session page keeps its temporary recording only in the tab's memory, never uploads it, and
+erases it when the page is closed or reloaded. Aggregate session summaries and 30-second timeline
+buckets are saved locally for the analytics page; camera frames and video are not stored there.
