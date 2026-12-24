@@ -1,28 +1,23 @@
-# Latent Focus extension (optional)
+# Latent Focus extension
 
-A web page cannot see which sites you visit in other tabs. This small extension applies your block list
-while a Latent study session is running: blocked pages are replaced by a **"Lock in."** screen, and the
-session page is told whether you're on a blocked page so it can count that time as idle.
+The Chrome/Edge/Brave extension connects to the deployed Latent study session at **https://latentex.vercel.app/session.html**.
 
-Rules can be a whole site (`reddit.com`) or just part of one (`youtube.com/shorts`, `instagram.com/reels`).
-Blocking only happens while the session page is open and running; closing it lifts the block.
+While a study session is running, it checks the block list stored by that session locally in your browser and redirects matching sites to the movement-break page at **https://latentex.vercel.app/exercise.html**. The session is told when a blocked page is active so that blocked time is treated correctly. Closing or stopping the study session lifts blocking.
 
-- Works in Chrome, Edge and Brave. Not packaged for the Chrome Web Store.
-- It asks for the "tabs" permission, which Chrome describes as "read your browsing history".
-  It compares page addresses to your block list on your device and stores nothing. The session page only
-  learns "blocked or not" and which rule matched. It never receives the addresses of other pages.
+## Install or update
 
-## Install
+1. Download the latest repository ZIP from GitHub and extract it.
+2. Open `chrome://extensions` (or `edge://extensions`) and enable **Developer mode**.
+3. If an older Latent Focus extension is installed, remove it.
+4. Choose **Load unpacked** and select the `extension` folder from the newly extracted repository.
+5. Open **https://latentex.vercel.app/session.html**, add your block-list entries, and start a study session.
+6. Click the Latent toolbar icon. It should show the active session and your block-rule count.
 
-1. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
-2. Click **Load unpacked** and choose this `extension` folder.
-3. Reload the session page. It should say "Site tracking: connected".
+If you already use the unpacked extension, replace its files with the latest `extension` folder, click **Reload** on its card in `chrome://extensions`, and reload the Latent session page.
 
-## If your site isn't on github.io
+## Notes
 
-Edit `matches` in `manifest.json` to your site's address (for example `https://yourdomain.com/*`),
-then click the reload icon for the extension on `chrome://extensions`.
-
-## Popup controls\n\nClick the Latent toolbar icon to see whether a study session is connected, how many block rules are active, and how many redirects have been triggered. You can temporarily pause or resume blocking from the popup. Blocking only runs while a Latent session is connected.\n\n## Updating
-
-After replacing these files, click the reload icon on the extension's card at `chrome://extensions`, then reload the session page.
+- Works in Chrome, Edge, and Brave. It is not packaged for the Chrome Web Store.
+- The extension uses the `tabs` permission to compare open page URLs against your rules and redirect matching tabs.
+- URL matching and the block list stay on your device. The extension does not send browsing history to a server.
+- Blocking is active only while the Latent study session is connected and running.
