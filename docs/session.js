@@ -344,10 +344,11 @@ function scoreGaze(features, profile) {
   for (const target of profile.targets) {
     const headX = Math.abs(features.headX - target.headX) / Math.max(target.headTolX, 0.035);
     const headY = Math.abs(features.headY - target.headY) / Math.max(target.headTolY, 0.04);
-    const roll = Math.abs(angleDelta(features.roll, target.roll)) / 0.30;
     const eyeX = Math.abs(features.eyeX - target.eyeX) / Math.max(target.eyeTolX, 0.055);
     const eyeY = Math.abs(features.eyeY - target.eyeY) / Math.max(target.eyeTolY, 0.065);
-    const headDistance = Math.sqrt((headX * headX + headY * headY + roll * roll) / 3);
+    // Roll is deliberately excluded: the face-relative frame already compensates
+    // for head tilt, and roll alone does not mean someone looked away.
+    const headDistance = Math.sqrt((headX * headX + headY * headY) / 2);
     const eyeDistance = Math.sqrt((eyeX * eyeX + eyeY * eyeY) / 2);
     const headScore = softMatch(headDistance);
     const eyeScore = softMatch(eyeDistance);
