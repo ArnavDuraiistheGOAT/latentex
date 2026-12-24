@@ -292,7 +292,7 @@ footer {
 <article class="card" style="margin-top:14px"><h2>Recent sessions</h2><div style="overflow-x:auto"><table><thead><tr><th>Session</th><th>Date</th><th>Duration</th><th>Baseline match</th><th>Coverage</th><th>Blocked</th></tr></thead><tbody id="rows"></tbody></table></div></article></section>
 <section id="timeline-panel" class="card timeline-panel" hidden>
 <h2>Session timeline</h2>
-<p class="muted label">Ten-second summaries of visible behavior and tracking availability. No camera frames are stored here.</p>
+<p class="muted label">Thirty-second summaries of visible behavior and tracking availability. No camera frames are stored here.</p>
 <label class="timeline-select-label" for="session-select">Choose a session</label>
 <select id="session-select" aria-label="Choose a session"></select>
 <div class="timeline-legend"><span><i class="focused"></i>Baseline match</span><span><i class="changed"></i>Changed behavior</span><span><i class="blocked"></i>Blocked site</span><span><i class="unknown"></i>Unavailable</span></div>
@@ -312,7 +312,7 @@ function read(){
     const blocked=Math.max(0,Number(v.blockedSeconds)||0);
     v.knownSeconds=Math.max(0,(Number(v.knownSeconds)||0)-blocked);
     v.unknownSeconds=Math.max(0,v.durationSeconds-v.knownSeconds-blocked);
-    v.trackingCoveragePercent=v.durationSeconds?Math.round(v.knownSeconds/v.durationSeconds*100):0;
+    v.trackingCoveragePercent=(v.durationSeconds>blocked)?Math.round(v.knownSeconds/(v.durationSeconds-blocked)*100):0;
     v.metricVersion=2;migrated=true;
    }
    return v;
@@ -385,8 +385,8 @@ function renderTimeline(a){
 function render(){
  const a=read();$("dashboard").hidden=!a.length;$("empty").hidden=!!a.length;$("timeline-panel").hidden=!a.length;
  if(!a.length)return;
- const total=a.reduce((s,v)=>s+v.durationSeconds,0),known=a.reduce((s,v)=>s+(v.knownSeconds||0),0),focus=a.reduce((s,v)=>s+(v.estimatedBehaviorSeconds||0),0),blocked=a.reduce((s,v)=>s+(v.blockedSeconds||0),0),changed=a.reduce((s,v)=>s+(v.changedBehaviorSeconds||0),0),unknown=a.reduce((s,v)=>s+(v.unknownSeconds||0),0);
- $("sessions").textContent=a.length;$("average").textContent=known?Math.round(focus/known*100)+"%":"—";$("studytime").textContent=fmt(total);$("coverage").textContent=total?Math.round(known/total*100)+"%":"—";
+ const total=a.reduce((s,v)=>s+v.durationSeconds,0),known=a.reduce((s,v)=>s+(v.knownSeconds||0),0),nonBlocked=a.reduce((s,v)=>s+Math.max(0,v.durationSeconds-(v.blockedSeconds||0)),0),focus=a.reduce((s,v)=>s+(v.estimatedBehaviorSeconds||0),0),blocked=a.reduce((s,v)=>s+(v.blockedSeconds||0),0),changed=a.reduce((s,v)=>s+(v.changedBehaviorSeconds||0),0),unknown=a.reduce((s,v)=>s+(v.unknownSeconds||0),0);
+ $("sessions").textContent=a.length;$("average").textContent=known?Math.round(focus/known*100)+"%":"—";$("studytime").textContent=fmt(total);$("coverage").textContent=nonBlocked?Math.round(known/nonBlocked*100)+"%":"—";
  $("breakdown").replaceChildren();
  [["Baseline-matching behavior",focus],["Changed visible behavior",changed],["Blocked sites",blocked],["Tracking unavailable",unknown]].forEach(([name,val])=>{
   const row=document.createElement("div");row.className="barrow";const label=document.createElement("span");label.textContent=name;const bar=document.createElement("div");bar.className="bar";const fill=document.createElement("i");fill.style.width=(total?val/total*100:0)+"%";bar.append(fill);const value=document.createElement("b");value.textContent=fmt(val);row.append(label,bar,value);$("breakdown").append(row);
