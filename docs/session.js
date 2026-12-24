@@ -299,14 +299,25 @@ const angleDelta = (a,b) => Math.atan2(Math.sin(a-b),Math.cos(a-b));
 const clamp01 = v => Math.max(0,Math.min(1,v));
 function scoreGaze(features, profile) {
   if (!features || !profile) return null;
-  const headX = Math.abs(features.headX-profile.headX) / Math.max(profile.headTolX,0.035);
-  const headY = Math.abs(features.headY-profile.headY) / Math.max(profile.headTolY,0.04);
-  const roll = Math.abs(angleDelta(features.roll,profile.roll)) / 0.22;
-  const eyeX = Math.abs(features.eyeX-profile.eyeX) / Math.max(profile.eyeTolX,0.055);
-  const eyeY = Math.abs(features.eyeY-profile.eyeY) / Math.max(profile.eyeTolY,0.065);
-  const headScore = clamp01(1-Math.max(headX,headY,roll)/1.15);
-  const eyeScore = clamp01(1-Math.max(eyeX,eyeY)/1.05);
-  return { headScore, eyeScore, eyeX, eyeY, headX, headY };
+
+  // Normalize each direction change by this user's measured calibration spread.
+  // RMS combines the axes so one noisy landmark cannot instantly dominate.
+  const headX = Math.abs(features.headX - profile.headX) / Math.max(profile.headTolX, 0.035);
+  const headY = Math.abs(features.headY - profile.headY) / Math.max(profile.headTolY, 0.04);
+  const roll = Math.abs(angleDelta(features.roll, profile.roll)) / 0.30;
+  const eyeX = Math.abs(features.eyeX - profile.eyeX) / Math.max(profile.eyeTolX, 0.055);
+  const eyeY = Math.abs(features.eyeY - profile.eyeY) / Math.max(profile.eyeTolY, 0.065);
+
+  const headDistance = Math.sqrt((headX * headX + headY * headY + roll * roll) / 3);
+  const eyeDistance = Math.sqrt((eyeX * eyeX + eyeY * eyeY) / 2);
+
+  // A smooth falloff replaces the old hard cutoff. Small natural movements
+  // reduce the score gradually; sustained, larger deviations matter more.
+  const softMatch = (distance) => 1 / (1 + Math.pow(distance / 1.8, 2));
+  const headScore = softMatch(headDistance);
+  const eyeScore = softMatch(eyeDistance);
+
+  return { headScore, eyeScore, eyeX, eyeY, headX, headY, headDistance, eyeDistance };
 }
 
 // --------------------------------------------------
@@ -907,13 +918,14 @@ async function sample(S, t) {
     const gazeScore = scoreGaze(face, S.gazeCalibration);
 
     if (postureScore !== null && gazeScore !== null && Number.isFinite(postureScore)) {
-      // Normalized deviations above 1 mean the live face/eye direction has moved
-      // beyond the calibrated tolerance. Treat that as changed visible behavior
-      // promptly instead of letting the HMM preserve a high baseline indefinitely.
-      gazeDeviation = Math.max(gazeScore.headX, gazeScore.headY, gazeScore.eyeX, gazeScore.eyeY);
-      const combined = 0.15 * postureScore + 0.45 * gazeScore.headScore + 0.40 * gazeScore.eyeScore;
+      // Screen-directed gaze is the primary signal. Posture is only a light
+      // supporting signal so ordinary posture shifts do not swamp eye/head direction.
+      gazeDeviation = Math.max(gazeScore.headDistance, gazeScore.eyeDistance);
+      const combined =
+        0.10 * postureScore +
+        0.52 * gazeScore.headScore +
+        0.38 * gazeScore.eyeScore;
       raw = Math.max(0.001, Math.min(0.999, 0.03 + 0.94 * combined));
-      if (gazeDeviation > 1) raw = Math.min(raw, 0.12);
       observationKnown = true;
     }
   }
