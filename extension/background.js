@@ -29,7 +29,7 @@ async function report() {
   try {
     const win = await chrome.windows.getLastFocused({ populate: true });
     const tab = win.focused && win.tabs.find((t) => t.active);
-    if (tab && tab.url?.startsWith(BLOCK)) {
+    if (tab && (tab.url?.startsWith(BLOCK) || isExercisePage(tab.url))) {
       blocked = true;
       try { rule = new URL(tab.url).searchParams.get("rule"); } catch {}
     }
