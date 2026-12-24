@@ -1587,7 +1587,7 @@ async function playLapse(stills, recs, total) {
         ? "#8a96a2"
         : record.blocked
           ? "#c0392b"
-          : #record.studyZone && record.smooth >= CFG.THRESH
+          : record.studyZone && record.smooth >= CFG.THRESH
             ? "#2e9e4f"
             : "#d97706";
 
