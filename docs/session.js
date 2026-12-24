@@ -900,6 +900,7 @@ async function sample(S, t) {
   let gazeDeviation = null;
   let inStudyZone = false;
   let zoneMatch = 0;
+  let matchedZone = "";
 
   if (onBlocked) {
     raw = CFG.ABSENT;
@@ -934,6 +935,7 @@ async function sample(S, t) {
       // calibrated zone. Pose is supporting evidence only.
       gazeDeviation = Math.max(gazeScore.headDistance, gazeScore.eyeDistance);
       zoneMatch = gazeScore.combined;
+      matchedZone = gazeScore.target || "";
       inStudyZone =
         zoneMatch >= 0.70 &&
         gazeScore.eyeScore >= 0.55 &&
@@ -1031,7 +1033,7 @@ async function sample(S, t) {
         ? "A blocked site is active · this time is counted separately from camera observations."
         : !inStudyZone
           ? "Your eyes/head are outside the calibrated study zones · time is marked as changed behavior."
-          : `Matching study zone: ${gazeScore?.target || "study area"} · eye and head direction are within your calibrated range.`;
+          : `Matching study zone: ${matchedZone || "study area"} · eye and head direction are within your calibrated range.`;
   }
 
   el.clock.textContent = fmt(t);
