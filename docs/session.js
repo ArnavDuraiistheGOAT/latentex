@@ -934,13 +934,20 @@ async function sample(S, t) {
     dt
   );
 
+  // A hidden tab is not automatically an unknown observation. The worker
+  // continues requesting frames; if Chrome still throttles/suspends vision,
+  // account for that interval separately rather than calling it distraction.
+  const background = document.visibilityState === "hidden" &&
+    !observationKnown && !onBlocked;
+
   const r = {
     t,
     dt,
     raw,
     smooth: S.belief[0],
     blocked: onBlocked,
-    known: observationKnown
+    known: observationKnown,
+    background
   };
 
   S.recs.push(r);
@@ -1218,8 +1225,11 @@ function report(S, url) {
   const blockedTime =
     sum((r) => r.blocked);
 
+  const backgroundTime =
+    sum((r) => r.background);
+
   const unknownTime =
-    Math.max(0, total - knownTime - blockedTime);
+    Math.max(0, total - knownTime - blockedTime - backgroundTime);
 
   const focused =
     sum(
@@ -1244,16 +1254,17 @@ function report(S, url) {
       ? Math.round(100 * focused / knownTime)
       : 0;
 
-  // Store short, aggregate timeline buckets only. No camera frames or recordings
-  // are persisted; each bucket contains durations for four behavior categories.
+  // Store short, aggregate timeline buckets only. Background-tab intervals
+  // are separate from unknown tracking time; no camera frames are persisted.
   const timeline = [];
   for (let start = 0; start < total; start += 30) {
     const end = Math.min(total, start + 30);
-    const bucket = { start, end, focused: 0, changed: 0, blocked: 0, unknown: 0 };
+    const bucket = { start, end, focused: 0, changed: 0, blocked: 0, background: 0, unknown: 0 };
     for (const r of recs) {
       const overlap = Math.max(0, Math.min(end, r.t) - Math.max(start, r.t - r.dt));
       if (!overlap) continue;
       if (r.blocked) bucket.blocked += overlap;
+      else if (r.background) bucket.background += overlap;
       else if (!r.known) bucket.unknown += overlap;
       else if (r.smooth >= CFG.THRESH) bucket.focused += overlap;
       else bucket.changed += overlap;
@@ -1275,6 +1286,7 @@ function report(S, url) {
       durationSeconds: Math.round(total),
       knownSeconds: Math.round(knownTime),
       unknownSeconds: Math.round(unknownTime),
+      backgroundSeconds: Math.round(backgroundTime),
       estimatedBehaviorSeconds: Math.round(focused),
       changedBehaviorSeconds: Math.round(changedTime),
       blockedSeconds: Math.round(blockedTime),
@@ -1319,6 +1331,9 @@ function report(S, url) {
   addStat(fmt(changedTime), "changed visible behavior");
 
   addStat(fmt(unknownTime), "tracking unavailable");
+  if (backgroundTime > 0) {
+    addStat(fmt(backgroundTime), "background tab · vision unavailable");
+  }
 
   if (blockedTime > 0) {
     addStat(fmt(blockedTime), "blocked websites");
