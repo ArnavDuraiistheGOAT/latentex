@@ -272,7 +272,7 @@ footer {
 .timeline-legend .focused,.timeline-bar .focused{background:#c7d9a1}
 .timeline-legend .changed,.timeline-bar .changed{background:#d4a18e}
 .timeline-legend .blocked,.timeline-bar .blocked{background:#b4a0cf}
-.timeline-legend .unknown,.timeline-bar .unknown{background:#777d84}
+.timeline-legend .unknown,.timeline-bar .unknown{background:#777d84}\n.timeline-legend .background,.timeline-bar .background{background:#83a9bd}
 .timeline{display:grid;gap:9px}
 .timeline-row{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;gap:10px;align-items:center}
 .timeline-time{font:10px ui-monospace,monospace;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -313,7 +313,7 @@ footer {
 <p class="muted label">Thirty-second summaries of visible behavior and tracking availability. No camera frames are stored here.</p>
 <label class="timeline-select-label" for="session-select">Choose a session</label>
 <select id="session-select" aria-label="Choose a session"></select>
-<div class="timeline-legend"><span><i class="focused"></i>Baseline match</span><span><i class="changed"></i>Changed behavior</span><span><i class="blocked"></i>Blocked site</span><span><i class="unknown"></i>Unavailable</span></div>
+<div class="timeline-legend"><span><i class="focused"></i>Baseline match</span><span><i class="changed"></i>Changed behavior</span><span><i class="blocked"></i>Blocked site</span><span><i class="unknown"></i>Unavailable</span><span><i class="background"></i>Background tab</span></div>
 <div id="timeline" class="timeline" aria-live="polite"></div>
 </section>
 <section id="empty" class="card empty" hidden><h2>No sessions saved yet</h2><p class="muted">Complete a study session to see your trends and averages here.</p><a href="session.html">Start your first session →</a></section>
@@ -392,7 +392,7 @@ function renderTimeline(a){
   const time=document.createElement("span");time.className="timeline-time";time.textContent=fmt(bucket.start);
   const bar=document.createElement("div");bar.className="timeline-bar";
   const duration=Math.max(.1,bucket.end-bucket.start);
-  [["focused","focused","Baseline match"],["changed","changed","Changed behavior"],["blocked","blocked","Blocked site"],["unknown","unknown","Unavailable"]].forEach(([key,cls,label])=>{
+  [["focused","focused","Baseline match"],["changed","changed","Changed behavior"],["blocked","blocked","Blocked site"],["background","background","Background tab · vision unavailable"],["unknown","unknown","Unavailable"]].forEach(([key,cls,label])=>{
    const seconds=Math.max(0,Number(bucket[key])||0);if(!seconds)return;
    const segment=document.createElement("span");segment.className=cls;segment.style.width=(seconds/duration*100)+"%";segment.title=label+": "+seconds.toFixed(1)+"s";bar.append(segment);
   });
@@ -403,10 +403,10 @@ function renderTimeline(a){
 function render(){
  const a=read();$("dashboard").hidden=!a.length;$("empty").hidden=!!a.length;$("timeline-panel").hidden=!a.length;
  if(!a.length)return;
- const total=a.reduce((s,v)=>s+v.durationSeconds,0),known=a.reduce((s,v)=>s+(v.knownSeconds||0),0),nonBlocked=a.reduce((s,v)=>s+Math.max(0,v.durationSeconds-(v.blockedSeconds||0)),0),focus=a.reduce((s,v)=>s+(v.estimatedBehaviorSeconds||0),0),blocked=a.reduce((s,v)=>s+(v.blockedSeconds||0),0),changed=a.reduce((s,v)=>s+(v.changedBehaviorSeconds||0),0),unknown=a.reduce((s,v)=>s+(v.unknownSeconds||0),0);
+ const total=a.reduce((s,v)=>s+v.durationSeconds,0),known=a.reduce((s,v)=>s+(v.knownSeconds||0),0),background=a.reduce((s,v)=>s+(v.backgroundSeconds||0),0),nonBlocked=a.reduce((s,v)=>s+Math.max(0,v.durationSeconds-(v.blockedSeconds||0)-(v.backgroundSeconds||0)),0),focus=a.reduce((s,v)=>s+(v.estimatedBehaviorSeconds||0),0),blocked=a.reduce((s,v)=>s+(v.blockedSeconds||0),0),changed=a.reduce((s,v)=>s+(v.changedBehaviorSeconds||0),0),unknown=a.reduce((s,v)=>s+(v.unknownSeconds||0),0);
  $("sessions").textContent=a.length;$("average").textContent=known?Math.round(focus/known*100)+"%":"—";$("studytime").textContent=fmt(total);$("coverage").textContent=nonBlocked?Math.round(known/nonBlocked*100)+"%":"—";
  $("breakdown").replaceChildren();
- [["Baseline-matching behavior",focus],["Changed visible behavior",changed],["Blocked sites",blocked],["Tracking unavailable",unknown]].forEach(([name,val])=>{
+ [["Baseline-matching behavior",focus],["Changed visible behavior",changed],["Blocked sites",blocked],["Background tab · vision unavailable",background],["Tracking unavailable",unknown]].forEach(([name,val])=>{
   const row=document.createElement("div");row.className="barrow";const label=document.createElement("span");label.textContent=name;const bar=document.createElement("div");bar.className="bar";const fill=document.createElement("i");fill.style.width=(total?val/total*100:0)+"%";bar.append(fill);const value=document.createElement("b");value.textContent=fmt(val);row.append(label,bar,value);$("breakdown").append(row);
  });
  $("rows").replaceChildren();
